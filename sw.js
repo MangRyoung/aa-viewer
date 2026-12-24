@@ -3,6 +3,39 @@
 const CACHE = 'aa-viewer-1';
 const FONT_HOSTS = ['fonts.gstatic.com', 'fonts.googleapis.com', 'cdn.jsdelivr.net'];
 
+/* 12-25: 처음 연 날에도 바로 오프라인이 되게, 깔릴 때 열람기 파일을 미리 받아 둔다.
+ * (처음 열 때는 이 일꾼이 아직 없어서 지나간 파일을 하나도 못 받아 두었다 — 라이브에서 확인) js 파일을 더하면 여기도 더한다 */
+const SHELL = [
+  './',
+  'index.html',
+  'css/app.css',
+  'manifest.webmanifest',
+  'fonts/Saitamaar-Regular.woff2',
+  'js/app.js',
+  'js/drag.js',
+  'js/home.js',
+  'js/icons.js',
+  'js/import.js',
+  'js/library.js',
+  'js/list.js',
+  'js/menu.js',
+  'js/reader.js',
+  'js/samples.js',
+  'js/search.js',
+  'js/settings.js',
+  'js/shelf.js',
+  'js/state.js',
+  'js/store.js',
+  'js/text.js',
+  'js/util.js',
+  'js/view.js'
+];
+
+async function precache() {
+  const cache = await caches.open(CACHE);
+  await cache.addAll(SHELL);
+}
+
 async function keep(request, response) {
   if (response.ok || response.type === 'opaque') {
     const cache = await caches.open(CACHE);
@@ -26,7 +59,10 @@ async function cachedFirst(request) {
   return cached || keep(request, await fetch(request));
 }
 
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', event => {
+  self.skipWaiting();
+  event.waitUntil(precache());
+});
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
