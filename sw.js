@@ -19,6 +19,7 @@ const SHELL = [
   'js/library.js',
   'js/list.js',
   'js/menu.js',
+  'js/organize.js',
   'js/reader.js',
   'js/samples.js',
   'js/search.js',

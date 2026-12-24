@@ -105,6 +105,25 @@
     }
   }
 
+  /* 여러 편을 한 번에 지운다(작품 통째로 지울 때 한 편씩 지우면 느리다) */
+  async function delPosts(ids) {
+    ids.forEach(id => {
+      memText.delete(id);
+      textCache.delete(id);
+    });
+    if (!dbOK) return;
+    try {
+      await run(['meta', 'text'], 'readwrite', tx => {
+        ids.forEach(id => {
+          tx.objectStore('meta').delete(id);
+          tx.objectStore('text').delete(id);
+        });
+      });
+    } catch (e) {
+      /* 지우지 못한 글은 다음에 열 때 다시 보인다 */
+    }
+  }
+
   async function clearPosts() {
     memText.clear();
     textCache.clear();
@@ -151,6 +170,7 @@
     getText,
     readText,
     delPost,
+    delPosts,
     clearPosts,
     getFont,
     putFont,

@@ -103,6 +103,29 @@ const H = require('./h');
   out.dragged = await p.$eval('#list li.ser[data-s="다른 이야기"]', e => e.dataset.pf !== '__loose');
   out.folders = await p.$$eval('#list li.fold .nm', l => l.map(e => e.textContent));
   await t.shot(tag + 'edit');
+
+  /* 정리: 옮기기 메뉴로 폴더 옮기기 · 새 폴더로 옮기기 · 화 삭제 · 작품 삭제 · 미분류 삭제 */
+  const row = name => `#list li.ser[data-s="${name}"]`;
+  await p.click(row('다른 이야기') + ' [data-act="movs"]');
+  await t.shot(tag + 'move');
+  await p.click('#moveMenu button:has-text("포케마스")');
+  out.moved = await p.$eval(row('다른 이야기'), e => document.querySelector(`#list li.fold[data-f="${e.dataset.pf}"] .nm`).textContent);
+  await p.click(row('다른 이야기') + ' [data-act="movs"]');
+  await p.click('#moveMenu button:has-text("미분류")');
+  out.movedBack = await p.$eval(row('다른 이야기'), e => e.dataset.pf);
+  await p.click(row('포켓몬 마스터 1기') + ' .row-btn');
+  const before = await p.$$eval('#list li.ep', l => l.length);
+  await p.click('#list li.ep [data-act="delp"] >> nth=0');
+  await p.click('#list li.ep [data-act="delp"] >> nth=0');
+  await p.waitForFunction(n => document.querySelectorAll('#list li.ep').length === n - 1, before);
+  await p.click(row('포켓몬 마스터 1기') + ' [data-act="dels"]');
+  out.askDelete = await p.$eval(row('포켓몬 마스터 1기') + ' [data-act="dels"]', e => e.textContent);
+  await p.click(row('포켓몬 마스터 1기') + ' [data-act="dels"]');
+  await p.waitForSelector(row('포켓몬 마스터 1기'), { state: 'detached' });
+  await p.click('#list li.fold.loose [data-act="dell"]');
+  await p.click('#list li.fold.loose [data-act="dell"]');
+  await p.waitForSelector(row('다른 이야기'), { state: 'detached' });
+  out.afterDelete = await text('#count');
   await p.click('#editBtn');
   if (mobile) await p.click('#scrim', { position: { x: 380, y: 400 } });
 

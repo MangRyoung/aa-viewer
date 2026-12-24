@@ -26,6 +26,7 @@
 | `js/view.js` `AAView` | 글꼴 표 `FONTS` · `HANGUL`, 본문 그리기와 폭 맞춤 |
 | `js/search.js` `AASearch` | 본문 검색 |
 | `js/list.js` `AAList` · `js/drag.js` `AADrag` | 왼쪽 목록 · 정리 모드 · 끌어 옮기기 |
+| `js/organize.js` `AAOrganize` | 정리 모드의 옮기기 메뉴 · 작품 / 화 / 미분류 삭제 |
 | `js/reader.js` `AAReader` | 글 열기 · 줄 정리 · 이전/다음 · 읽음 |
 | `js/settings.js` `AASettings` · `js/library.js` `AALibrary` · `js/app.js` | 설정 창과 백업 · 서가에 넣고 빼기 · 시작과 단추 잇기 |
 | `sw.js` | 한 번 연 뒤에는 인터넷 없이도 열림(열람기 파일은 새것 먼저, 글꼴은 받아 둔 것) |

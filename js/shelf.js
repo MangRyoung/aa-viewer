@@ -286,6 +286,15 @@
     return folder;
   }
 
+  /* 지운 작품을 서가 배치에서 뺀다(붙여 둔 이름도) */
+  function removeSeries(keys) {
+    keys.forEach(key => {
+      detach(key);
+      delete layout.names[key];
+    });
+    save();
+  }
+
   function renameSeries(key, name) {
     if (name && name !== key.replace(/_/g, ' ')) layout.names[key] = name;
     else delete layout.names[key];
@@ -326,6 +335,7 @@
     createFolder,
     removeFolder,
     renameSeries,
+    removeSeries,
     emptyShelves,
     replaceLayout
   };

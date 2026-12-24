@@ -1,4 +1,4 @@
-/* 왼쪽 목록 — 폴더 → 시리즈 → 화 나무(폴더별), 한 줄 목록(제목순 · 불러온 순), 본문 검색 결과. 정리 모드에서는 폴더 만들기 · 이름 바꾸기 */
+/* 왼쪽 목록 — 폴더 → 시리즈 → 화 나무(폴더별), 한 줄 목록(제목순 · 불러온 순), 본문 검색 결과. 정리 모드에서는 폴더 만들기 · 이름 바꾸기(옮기기 · 삭제는 organize.js) */
 (function () {
   'use strict';
   const { $, esc, LS, toast, armed } = AAUtil;
@@ -10,6 +10,8 @@
   const closedFolders = LS.get('foldClosed', {});
   const openSeries = LS.get('serOpen', {});
   let editMode = false;
+  /* 정리 모드에서 펼친 시리즈(끌어 옮기기 쉽게 정리 모드는 모두 접힌 채로 시작한다) */
+  let editOpen = {};
   /* 본문 검색 결과: {q, hits: [{post, line}]} */
   let deep = null;
 
@@ -23,13 +25,19 @@
     return sample + fixed;
   }
 
+  /* 정리 모드에서 줄 끝에 붙는 작은 단추 */
+  function mini(act, attr, id, icon, title) {
+    return `<button class="mini" data-act="${act}" data-${attr}="${esc(id)}" title="${title}" aria-label="${title}">${AAIcon.svg(icon)}</button>`;
+  }
+
   /* 화 한 줄: 읽음 표시 · 제목 · 꼬리표 · 줄 수. extra(출처 · 검색에 걸린 줄)가 있으면 둘째 줄에 */
   function episodeRow(p, extra) {
     const read = !!state.read[p.id];
     const cls = [p.id === state.current ? 'on' : '', read ? 'read' : ''].join(' ').trim();
     const dot = `<span class="dot" title="${read ? '읽음' : '안 읽음'}">${read ? AAIcon.svg('check') : ''}</span>`;
     const tail = extra ? `<span class="x">${esc(extra)}</span>` : '';
-    return `<li class="ep"><button data-id="${esc(p.id)}" class="${cls}">${dot}<span class="t">${esc(AAShelf.shortTitle(p.title))}</span>${tags(p)}<span class="n">${(p.lines || 0).toLocaleString()}줄</span>${tail}</button></li>`;
+    const del = editMode ? mini('delp', 'p', p.id, 'trash', '이 화 삭제') : '';
+    return `<li class="ep"><button data-id="${esc(p.id)}" class="${cls}">${dot}<span class="t">${esc(AAShelf.shortTitle(p.title))}</span>${tags(p)}<span class="n">${(p.lines || 0).toLocaleString()}줄</span>${tail}</button>${del}</li>`;
   }
 
   function handle(kind, id) {
@@ -46,7 +54,12 @@
 
   function seriesRow(series, eps, folderId, open) {
     const key = esc(series.key);
-    const rename = editMode ? `<button class="mini" data-act="rens" data-k="${key}" title="이름 바꾸기">${AAIcon.svg('edit')}</button>` : '';
+    const k = series.key;
+    const rename = editMode
+      ? mini('movs', 'k', k, 'folder', '다른 폴더로 옮기기') +
+        mini('rens', 'k', k, 'edit', '이름 바꾸기') +
+        mini('dels', 'k', k, 'trash', '이 작품 삭제')
+      : '';
     return `<li class="ser${open ? ' open' : ''}" data-s="${key}" data-pf="${esc(folderId)}">${handle('s', series.key)}<button class="row-btn" data-ser="${key}" aria-expanded="${open}">${AAIcon.svg('right')}<span class="nm">${esc(AAShelf.seriesName(series.key))}</span>${progress(eps)}</button>${rename}</li>`;
   }
 
@@ -58,24 +71,22 @@
       const eps = q ? series.eps.filter(p => matches(p, q)) : series.eps;
       if (q && !eps.length) continue;
       count += eps.length;
-      const open = !!q || !!openSeries[series.key];
+      const open = !!q || !!(editMode ? editOpen : openSeries)[series.key];
       html += seriesRow(series, eps, folderId, open);
-      if (open && !editMode) html += eps.map(p => episodeRow(p)).join('');
+      if (open) html += eps.map(p => episodeRow(p)).join('');
     }
     return { html, count };
   }
 
   function folderRow(id, name, total, open, loose) {
     const fid = esc(id);
-    const tools =
-      editMode && !loose
-        ? `<button class="mini" data-act="renf" data-f="${fid}" title="이름 바꾸기">${AAIcon.svg('edit')}</button><button class="mini" data-act="delf" data-f="${fid}" title="폴더 지우기 (안의 글은 미분류로)">${AAIcon.svg('trash')}</button>`
-        : '';
+    let tools = '';
+    if (editMode && loose) tools = total ? mini('dell', 'f', id, 'trash', '미분류의 글 모두 삭제') : '';
+    else if (editMode) tools = mini('renf', 'f', id, 'edit', '이름 바꾸기') + mini('delf', 'f', id, 'trash', '폴더만 지우기 (안의 글은 미분류로)');
     return `<li class="fold${loose ? ' loose' : ''}${open ? ' open' : ''}" data-f="${fid}">${loose ? '' : handle('f', id)}<button class="row-btn" data-fold="${fid}" aria-expanded="${open}">${AAIcon.svg('right')}<span class="nm">${esc(name)}</span><span class="cnt">${total.toLocaleString()}</span></button>${tools}</li>`;
   }
 
-  const EDIT_BAR =
-    '<li class="edit-bar"><button class="btn small" data-act="newf">+ 새 폴더</button><span class="note">⠿ 를 끌어 차례를 바꿔요. 시리즈를 폴더 이름 위에 놓으면 그 폴더로 들어가요.</span></li>';
+  const EDIT_BAR = `<li class="edit-bar"><button class="btn small" data-act="newf">+ 새 폴더</button><span class="note">작품 줄의 ${AAIcon.svg('folder')} 로 폴더를 옮기고 ${AAIcon.svg('trash')} 로 지워요. 작품을 누르면 화가 펼쳐져서 한 화씩 지울 수 있어요. ⠿ 를 끌면 차례가 바뀌어요.</span></li>`;
   const EMPTY_FOLDER = '<li class="note empty-f">아직 불러온 글이 없어요. 「폴더 불러오기」 로 TXT 폴더를 넣어 주세요.</li>';
 
   function totalOf(seriesList) {
@@ -175,6 +186,12 @@
     markActive();
   }
 
+  function toggleEditOpen(key) {
+    editOpen[key] = !editOpen[key];
+    render();
+    markActive();
+  }
+
   /* 줄 단추 자리에 입력 칸을 놓는다(단추 안에 두면 띄어쓰기가 단추를 눌러 버린다). Enter · 다른 곳 누르기 = 저장, Esc = 취소 */
   function inlineRename(li, current, commit) {
     const rowBtn = li.querySelector('.row-btn');
@@ -206,19 +223,14 @@
   function newFolder() {
     const folder = AAShelf.createFolder();
     render();
-    const li = $('#list').querySelector(`li.fold[data-f="${CSS.escape(folder.id)}"]`);
-    if (!li) return;
-    li.scrollIntoView({ block: 'nearest' });
-    inlineRename(li, folder.name, name => {
-      folder.name = name || '새 폴더';
-      AAShelf.save();
-    });
+    renameFolderRow(folder.id);
   }
 
-  function renameFolder(btn) {
-    const folder = AAShelf.folderById(btn.dataset.f);
-    if (!folder) return;
-    inlineRename(btn.closest('li'), folder.name, name => {
+  function renameFolderRow(id) {
+    const folder = AAShelf.folderById(id);
+    const li = $('#list').querySelector(`li.fold[data-f="${CSS.escape(id)}"]`);
+    if (!folder || !li) return;
+    inlineRename(li, folder.name, name => {
       if (!name) return;
       folder.name = name;
       AAShelf.save();
@@ -248,7 +260,11 @@
 
   const ACTIONS = {
     newf: newFolder,
-    renf: renameFolder,
+    renf: btn => renameFolderRow(btn.dataset.f),
+    movs: AAOrganize.openMove,
+    dels: AAOrganize.deleteSeries,
+    delp: AAOrganize.deleteEpisode,
+    dell: AAOrganize.deleteLoose,
     rens: btn => inlineRename(btn.closest('li'), AAShelf.seriesName(btn.dataset.k), name => AAShelf.renameSeries(btn.dataset.k, name)),
     delf: deleteFolder,
     deep: searchBodies
@@ -260,7 +276,7 @@
     const fold = e.target.closest('button[data-fold]');
     if (fold) return toggleOpen(closedFolders, fold.dataset.fold, 'foldClosed');
     const ser = e.target.closest('button[data-ser]');
-    if (ser) return editMode ? undefined : toggleOpen(openSeries, ser.dataset.ser, 'serOpen');
+    if (ser) return editMode ? toggleEditOpen(ser.dataset.ser) : toggleOpen(openSeries, ser.dataset.ser, 'serOpen');
     const ep = e.target.closest('button[data-id]');
     if (ep) AAReader.open(ep.dataset.id, true);
     return undefined;
@@ -275,6 +291,7 @@
 
   function toggleEdit() {
     editMode = !editMode;
+    editOpen = {};
     $('#editBtn').setAttribute('aria-pressed', String(editMode));
     $('#editBtn').lastElementChild.textContent = editMode ? '정리 끝' : '정리';
     render();
@@ -288,5 +305,17 @@
     LS.set('foldClosed', closedFolders);
   }
 
-  window.AAList = { render, refresh, reveal, markActive, onClick, setQuery, toggleEdit, openFolder, searchBodies, isEditing: () => editMode };
+  window.AAList = {
+    render,
+    refresh,
+    reveal,
+    markActive,
+    onClick,
+    setQuery,
+    toggleEdit,
+    openFolder,
+    renameFolderRow,
+    searchBodies,
+    isEditing: () => editMode
+  };
 })();

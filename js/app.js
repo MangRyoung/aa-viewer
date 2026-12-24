@@ -217,6 +217,7 @@
       if (btn) setFit(btn.dataset.fit);
     };
     $('#moreBtn').onclick = $('#mMore').onclick = e => AAMenu.toggleMenu($('#moreMenu'), e.currentTarget);
+    $('#moveMenu').onclick = AAOrganize.onMoveClick;
     $('#moreMenu').onclick = e => {
       const item = e.target.closest('[data-more]');
       if (!item || item.disabled) return;

@@ -328,3 +328,11 @@ kbd{font-family:var(--display);border:1px solid var(--line);border-bottom-width:
   #toast,#progress{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 정리 모드: 화 줄 끝의 삭제 단추 · 옮기기 메뉴 제목 · 안내 글 속 아이콘 */
+#list.editing li.ep{display:flex;align-items:center;margin-left:14px}
+#list.editing li.ep>button[data-id]{flex:1;min-width:0}
+#list li.edit-bar .note .icon{width:13px;height:13px;vertical-align:-2px}
+.menu .menu-title{margin:0;padding:8px 10px 4px;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#moveMenu{max-height:60vh;overflow:auto}
+#list.editing li.ser .cnt .bar{display:none}

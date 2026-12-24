@@ -1,7 +1,7 @@
 /* 안 쓰는 이름 · 덮어쓰는 선언 · 선언 없이 쓰는 이름 찾기 — npx eslint@9 js sw.js (코드 지침은 CLAUDE.md).
  * 파일끼리 주고받는 AA… 이름과 브라우저 이름은 여기 적는다. 새 파일을 만들면 그 이름도 더한다 */
 const names = s => Object.fromEntries(s.split(' ').map(n => [n, 'readonly']));
-const OURS = names('AAUtil AAIcon AAMenu AAHome AAText AAState AAStore AAImport AASamples AAShelf AAView AASearch AAList AADrag AAReader AASettings AALibrary');
+const OURS = names('AAUtil AAIcon AAMenu AAOrganize AAHome AAText AAState AAStore AAImport AASamples AAShelf AAView AASearch AAList AADrag AAReader AASettings AALibrary');
 const WEB = names(
   'Blob CSS __dirname require process DOMParser FontFace Intl ResizeObserver TextDecoder URL caches cancelAnimationFrame clearTimeout console document fetch getComputedStyle indexedDB localStorage location module navigator requestAnimationFrame self setTimeout window'
 );

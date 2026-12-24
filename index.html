@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="aav-version" content="202612250512">
+<meta name="aav-version" content="202612250533">
 <meta name="theme-color" content="#17624a">
 <title>AA 열람기</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,7 +13,7 @@
 <link rel="preload" href="fonts/Saitamaar-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Nanum+Gothic+Coding&display=swap">
-<link rel="stylesheet" href="css/app.css?v=202612250512">
+<link rel="stylesheet" href="css/app.css?v=202612250533">
 </head>
 <body>
 <div class="app" id="app" data-view="home">
@@ -97,6 +97,7 @@
   <button role="menuitem" data-open="paste"><i data-icon="paste"></i><span><b>붙여넣기</b><small>복사한 본문을 한 편으로 (Ctrl+V)</small></span></button>
 </div>
 
+<div id="moveMenu" class="menu" role="menu" hidden></div>
 <div class="menu" id="moreMenu" role="menu" hidden>
   <button role="menuitemcheckbox" data-more="repair" id="repairBtn"><i data-icon="lines"></i><span><b>줄 정리</b><small id="repairNote">잘린 줄 붙이기 · 낀 빈 줄 없애기 (R)</small></span><i data-icon="check" class="tick"></i></button>
   <button role="menuitemcheckbox" data-more="join" id="joinBtn"><i data-icon="join"></i><span><b>조각 잇기 <em>실험</em></b><small id="joinNote">남은 짧은 조각을 윗줄에 붙여 봐요</small></span><i data-icon="check" class="tick"></i></button>
@@ -179,23 +180,24 @@
 <div id="progress" hidden><div class="progress-text" id="progressText"></div><div class="progress-bar"><div id="progressFill"></div></div></div>
 <div id="toast" hidden><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="js/util.js?v=202612250512"></script>
-<script src="js/icons.js?v=202612250512"></script>
-<script src="js/text.js?v=202612250512"></script>
-<script src="js/state.js?v=202612250512"></script>
-<script src="js/store.js?v=202612250512"></script>
-<script src="js/import.js?v=202612250512"></script>
-<script src="js/samples.js?v=202612250512"></script>
-<script src="js/shelf.js?v=202612250512"></script>
-<script src="js/view.js?v=202612250512"></script>
-<script src="js/search.js?v=202612250512"></script>
-<script src="js/menu.js?v=202612250512"></script>
-<script src="js/list.js?v=202612250512"></script>
-<script src="js/drag.js?v=202612250512"></script>
-<script src="js/home.js?v=202612250512"></script>
-<script src="js/reader.js?v=202612250512"></script>
-<script src="js/settings.js?v=202612250512"></script>
-<script src="js/library.js?v=202612250512"></script>
-<script src="js/app.js?v=202612250512"></script>
+<script src="js/util.js?v=202612250533"></script>
+<script src="js/icons.js?v=202612250533"></script>
+<script src="js/text.js?v=202612250533"></script>
+<script src="js/state.js?v=202612250533"></script>
+<script src="js/store.js?v=202612250533"></script>
+<script src="js/import.js?v=202612250533"></script>
+<script src="js/samples.js?v=202612250533"></script>
+<script src="js/shelf.js?v=202612250533"></script>
+<script src="js/view.js?v=202612250533"></script>
+<script src="js/search.js?v=202612250533"></script>
+<script src="js/menu.js?v=202612250533"></script>
+<script src="js/organize.js?v=202612250533"></script>
+<script src="js/list.js?v=202612250533"></script>
+<script src="js/drag.js?v=202612250533"></script>
+<script src="js/home.js?v=202612250533"></script>
+<script src="js/reader.js?v=202612250533"></script>
+<script src="js/settings.js?v=202612250533"></script>
+<script src="js/library.js?v=202612250533"></script>
+<script src="js/app.js?v=202612250533"></script>
 </body>
 </html>
