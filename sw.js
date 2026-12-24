@@ -21,6 +21,7 @@ const SHELL = [
   'js/menu.js',
   'js/organize.js',
   'js/pack.js',
+  'js/remote.js',
   'js/reader.js',
   'js/samples.js',
   'js/search.js',

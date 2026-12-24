@@ -66,6 +66,14 @@
     LS.set('widthJoin', state.joinOverride);
   }
 
+  /* 지운 글 — 깃허브 보관함과 다시 맞출 때 되살아나지 않게 적어 둔다 */
+  const gone = new Set(LS.get('gone', []));
+
+  function setGone(ids, on) {
+    ids.forEach(id => (on ? gone.add(id) : gone.delete(id)));
+    LS.set('gone', [...gone]);
+  }
+
   /* 지운 글의 기록은 같이 지운다(ids 를 안 주면 전부) */
   function forget(ids) {
     for (const key of ['repairOverride', 'joinOverride', 'read', 'pos']) {
@@ -77,5 +85,5 @@
     LS.set('pos', state.pos);
   }
 
-  window.AAState = { state, DEFAULTS, saveSettings, find, setRead, setPos, saveOverrides, forget, narrow };
+  window.AAState = { state, DEFAULTS, saveSettings, find, setRead, setPos, saveOverrides, setGone, isGone: id => gone.has(id), forget, narrow };
 })();

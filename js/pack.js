@@ -44,10 +44,9 @@
     return head;
   }
 
-  /* 서가 전체 → Blob. onStep(끝낸 편 수, 전체) */
-  async function build(onStep) {
-    const posts = state.posts.filter(p => !p.sample);
-    const head = json(headOf(posts));
+  /* 글들 → Blob. info 는 묶음 머리(배치 · 기록까지 담으려면 headOf). onStep(끝낸 편 수, 전체) */
+  async function build(posts, info, onStep) {
+    const head = json(info);
     const done = [];
     let parts = [MAGIC, u32(head.length), head];
     let size = 0;
@@ -61,7 +60,7 @@
         parts = [];
         size = 0;
       }
-      onStep(i + 1, posts.length);
+      if (onStep) onStep(i + 1, posts.length);
     }
     return new Blob([...done, ...parts], { type: 'application/octet-stream' });
   }
@@ -130,6 +129,20 @@
     return sum;
   }
 
+  /* 묶음 파일의 본문 모두 → [{id, gz}] */
+  async function readBodies(file) {
+    const pack = await open(file);
+    if (!pack) throw new Error('묶음 파일이 깨져 있어요');
+    const list = [];
+    for (let i = 0; i < pack.head.count; i++) {
+      const metaLen = await pack.r.num();
+      const bodyLen = await pack.r.num();
+      const meta = await pack.r.obj(metaLen);
+      list.push({ id: meta.id, gz: await pack.r.take(bodyLen) });
+    }
+    return list;
+  }
+
   /* 빈 서가였으면 폴더 배치까지 그대로, 글이 있던 서가면 읽은 기록만 보탠다 */
   function applyRecords(head, wasEmpty) {
     if (wasEmpty && head.layout) AAShelf.replaceLayout(head.layout);
@@ -141,5 +154,5 @@
     AAState.saveOverrides();
   }
 
-  window.AAPack = { build, open, readPosts, applyRecords, gunzip, isPack: file => EXT.test(file.name) };
+  window.AAPack = { build, headOf, open, readPosts, readBodies, applyRecords, gunzip, isPack: file => EXT.test(file.name) };
 })();

@@ -247,7 +247,11 @@ h1{font-size:22px;font-weight:700;letter-spacing:-.015em;margin:0;text-wrap:bala
 .modal section{display:grid;gap:10px}
 .modal h3{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
 .set{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;font-size:14px}
-.set select,.fix-row select,.field input,.field textarea{height:34px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:0 9px;min-width:0;width:100%}
+.set select,.set input,.fix-row select,.field input,.field textarea{height:34px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:0 9px;min-width:0;width:100%}
+#remoteOff,#remoteOn{display:grid;gap:10px}
+#remoteWriteBox{display:grid;gap:10px}
+#remoteHead{scroll-margin-top:72px}
+#remoteWriteBox[hidden],#remoteOff[hidden],#remoteOn[hidden]{display:none}
 .set .seg{justify-self:start;flex-wrap:wrap}
 #folderFix{display:grid;gap:8px}
 .fix-row{display:grid;grid-template-columns:minmax(0,1fr) 84px 88px;gap:10px;align-items:center}

@@ -62,7 +62,32 @@
     });
   }
 
+  /* 깃허브 보관함 칸: 이었으면 상태와 받기 · 끊기, 안 이었으면 저장소와 열쇠 칸 */
+  function fillRemote() {
+    const repo = AARemote.linked();
+    $('#remoteOff').hidden = !!repo;
+    $('#remoteOn').hidden = !repo;
+    $('#remoteName').textContent = repo;
+    $('#remoteWriteBox').hidden = !window.showDirectoryPicker;
+  }
+
+  function onConnect(e) {
+    e.preventDefault();
+    const repo = $('#remoteRepo')
+      .value.trim()
+      .replace(/^https:\/\/github\.com\//, '')
+      .replace(/(\.git)?\/?$/, '');
+    const token = $('#remoteToken').value.trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) {
+      toast('저장소 이름(계정/저장소)과 열쇠를 모두 넣어 주세요.');
+      return;
+    }
+    $('#remoteToken').value = '';
+    AALibrary.connectRemote(repo, token);
+  }
+
   function fill() {
+    fillRemote();
     fillSegments();
     fillFontSelects();
     fillFolderFix();
@@ -181,6 +206,11 @@
     AAMenu.showModal('#settings', true);
   }
 
+  function openRemote() {
+    open();
+    $('#remoteHead').scrollIntoView();
+  }
+
   function bind() {
     $('#settings').addEventListener('click', onSegment);
     $('#fontSel').onchange = e => setView('font', e.target.value);
@@ -196,8 +226,12 @@
     $('#backupOut').onclick = exportBackup;
     $('#backupInBtn').onclick = () => $('#backupIn').click();
     $('#backupIn').onchange = importBackup;
+    $('#remoteOff').onsubmit = onConnect;
+    $('#remoteCut').onclick = AALibrary.disconnectRemote;
+    $('#remoteAll').onclick = AALibrary.fetchRemote;
+    $('#remoteWrite').onclick = AALibrary.writeRemote;
     $('#openSettings').onclick = open;
   }
 
-  window.AASettings = { bind, restoreFont };
+  window.AASettings = { bind, openRemote, restoreFont };
 })();

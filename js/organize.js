@@ -19,6 +19,7 @@
     state.posts = state.posts.filter(p => !ids.has(p.id));
     await AAStore.delPosts([...ids]);
     AAState.forget([...ids]);
+    AAState.setGone([...ids], true);
     AAList.refresh();
     if (wasOpen) AAReader.close();
   }

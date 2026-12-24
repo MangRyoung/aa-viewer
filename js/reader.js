@@ -181,6 +181,10 @@
     const text = await AAStore.getText(id);
     if (seq !== openSeq) return;
     curText = text;
+    if (!text && p.pack) {
+      AAView.placeholder(AARemote.trouble());
+      return;
+    }
     renderBody(p);
     $('#main').scrollTop = keepScroll ? state.pos[id] || 0 : 0;
     showProgress();
@@ -289,17 +293,20 @@
   async function remove() {
     const p = AAState.find(state.current);
     if (!p) return;
-    const text = await AAStore.getText(p.id);
+    const text = await AAStore.readText(p.id);
     const list = AAShelf.order();
     const i = list.findIndex(x => x.id === p.id);
     const neighbour = list[i + 1] || list[i - 1];
     state.posts = state.posts.filter(x => x.id !== p.id);
     await AAStore.delPost(p.id);
+    AAState.setGone([p.id], true);
     AAList.refresh();
     if (neighbour) open(neighbour.id);
     else close();
     toast(`「${AAShelf.shortTitle(p.title)}」 삭제했어요`, '되돌리기', async () => {
-      await AAStore.putBatch([{ meta: p, text }]);
+      if (text) await AAStore.putBatch([{ meta: p, text }]);
+      else await AAStore.putMetas([p]);
+      AAState.setGone([p.id], false);
       state.posts.push(p);
       AAList.refresh();
       open(p.id);

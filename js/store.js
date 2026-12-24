@@ -90,6 +90,36 @@
     }
   }
 
+  /* 목록만 넣는다(깃허브 보관함의 글 — 본문은 펼칠 때 받는다) */
+  async function putMetas(metas) {
+    if (!dbOK || !metas.length) return;
+    try {
+      await run(['meta'], 'readwrite', tx => metas.forEach(meta => tx.objectStore('meta').put(meta)));
+    } catch (e) {
+      /* 못 남기면 다음에 열 때 다시 받는다 */
+    }
+  }
+
+  /* 본문만 넣는다. [{id, gz}] → 저장 공간이 모자라면 false */
+  async function putBodies(list) {
+    if (!dbOK) {
+      for (const p of list) memText.set(p.id, await AAPack.gunzip(p.gz));
+      return true;
+    }
+    try {
+      await run(['text'], 'readwrite', tx => list.forEach(p => tx.objectStore('text').put(p)));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* 본문이 이 기기에 있는 글의 id */
+  async function bodyIds() {
+    if (!dbOK) return new Set(memText.keys());
+    return new Set(await run(['text'], 'readonly', tx => tx.objectStore('text').getAllKeys()));
+  }
+
   function readRecord(id) {
     return run(['text'], 'readonly', tx => tx.objectStore('text').get(id));
   }
@@ -113,10 +143,12 @@
     }
   }
 
-  /* 본문 하나. 방금 본 몇 편은 기억해 둔다(이전 · 다음으로 오갈 때) */
+  /* 본문 하나(이 기기에 없으면 깃허브 보관함에서 받는다). 방금 본 몇 편은 기억해 둔다(이전 · 다음으로 오갈 때) */
   async function getText(id) {
     if (textCache.has(id)) return textCache.get(id);
-    const text = await readText(id);
+    let text = await readText(id);
+    if (!text && (await AARemote.fetchFor(id))) text = await readText(id);
+    if (!text) return '';
     textCache.set(id, text);
     if (textCache.size > TEXT_CACHE_MAX) textCache.delete(textCache.keys().next().value);
     return text;
@@ -209,6 +241,9 @@
     putBatch,
     putPacked,
     readPacked,
+    putMetas,
+    putBodies,
+    bodyIds,
     keepForGood,
     getText,
     readText,

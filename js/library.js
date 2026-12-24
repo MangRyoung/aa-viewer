@@ -19,6 +19,22 @@
     if (stored) LS.set('seeded', true);
   }
 
+  /* 전에 파일 하나가 통째로 한 편이 되어 들어갔는데(제목 = 파일 이름) 이번에는 화별로 나뉘면, 옛것을 치운다 */
+  async function dropWhole(items) {
+    if (items.length < 2) return;
+    const source = items[0].source;
+    const baseName = source
+      .split('/')
+      .pop()
+      .replace(/\.[^.]+$/, '');
+    const whole = state.posts.filter(p => p.source === source && p.title === baseName).map(p => p.id);
+    if (!whole.length) return;
+    state.posts = state.posts.filter(p => !whole.includes(p.id));
+    await AAStore.delPosts(whole);
+    AAState.forget(whole);
+    AAState.setGone(whole, true);
+  }
+
   /* 글들을 서가에 넣는다. 이미 있는 글은 건너뛴다 → {added, dup, ok, first} */
   async function ingest(items, addedBase) {
     const have = new Set(state.posts.map(p => p.id));
@@ -37,6 +53,11 @@
     if (!fresh.length) return { added: 0, dup, ok: true, first: null };
     if (!(await AAStore.putBatch(fresh))) return { added: 0, dup, ok: false, first: null };
     fresh.forEach(post => state.posts.push(post.meta));
+    AAState.setGone(
+      fresh.map(post => post.meta.id),
+      false
+    );
+    await dropWhole(items);
     return { added: fresh.length, dup, ok: true, first: fresh[0].meta.id };
   }
 
@@ -101,28 +122,32 @@
     return (done, total) => showProgress(done, total, `${verb} · ${done.toLocaleString()} / ${total.toLocaleString()}편`);
   }
 
-  /* 서가를 파일 하나로 묶어 내려받는다 */
-  async function exportPack() {
+  /* 오래 걸리는 일 하나를 진행 막대와 함께 돌린다. 실패하면 그 까닭을 알린다 */
+  async function work(job) {
     if (isBusy()) return;
-    const count = state.posts.filter(p => !p.sample).length;
-    if (!count) {
-      toast('묶을 글이 없어요. 먼저 글을 불러와 주세요.');
-      return;
-    }
     AAMenu.closeAll();
     busy = true;
     try {
-      const blob = await AAPack.build(packStep('묶는 중'));
-      download(blob, `aa-shelf_${new Date().toLocaleDateString('sv-SE')}.aapack`);
-      toast(
-        `${count.toLocaleString()}편을 묶었어요(${Math.ceil(blob.size / 1048576).toLocaleString()}MB). 폰으로 옮겨서 「서가 묶음 열기」 로 열어 주세요.`
-      );
+      await job();
     } catch (e) {
-      toast('묶다가 멈췄어요. 저장 공간을 확인하고 다시 눌러 주세요.');
+      toast(e.message || '하다가 멈췄어요. 다시 눌러 주세요.');
     } finally {
       busy = false;
       $('#progress').hidden = true;
     }
+  }
+
+  /* 서가를 파일 하나로 묶어 내려받는다(본문이 이 기기에 있는 글만) */
+  function exportPack() {
+    return work(async () => {
+      const bodies = await AAStore.bodyIds();
+      const posts = state.posts.filter(p => !p.sample && bodies.has(p.id));
+      if (!posts.length) throw new Error('묶을 글이 없어요. 먼저 글을 불러와 주세요.');
+      const blob = await AAPack.build(posts, AAPack.headOf(posts), packStep('묶는 중'));
+      download(blob, `aa-shelf_${new Date().toLocaleDateString('sv-SE')}.aapack`);
+      const mb = Math.ceil(blob.size / 1048576).toLocaleString();
+      toast(`${posts.length.toLocaleString()}편을 묶었어요(${mb}MB). 폰으로 옮겨서 「서가 묶음 열기」 로 열어 주세요.`);
+    });
   }
 
   const PACK_TROUBLE = {
@@ -131,16 +156,10 @@
   };
 
   /* 다른 기기에서 만든 서가 묶음을 연다 */
-  async function importPack(file) {
-    if (isBusy()) return;
-    const pack = await AAPack.open(file);
-    if (!pack) {
-      toast('서가 묶음(.aapack) 파일이 아니에요.');
-      return;
-    }
-    AAMenu.closeAll();
-    busy = true;
-    try {
+  function importPack(file) {
+    return work(async () => {
+      const pack = await AAPack.open(file);
+      if (!pack) throw new Error('서가 묶음(.aapack) 파일이 아니에요.');
       const wasEmpty = !state.posts.some(p => !p.sample);
       await AAStore.keepForGood();
       await dropSamples();
@@ -150,9 +169,61 @@
       AAHome.show();
       const added = `${sum.added.toLocaleString()}편 넣었어요` + (sum.dup ? ` · ${sum.dup.toLocaleString()}편은 이미 있어요` : '');
       toast(sum.failed ? `${added}. ${PACK_TROUBLE[sum.failed]}` : added);
-    } finally {
-      busy = false;
-      $('#progress').hidden = true;
+    });
+  }
+
+  /* 깃허브 보관함을 잇는다 */
+  function connectRemote(repo, token) {
+    return work(async () => {
+      showProgress(0, 1, '보관함에 연결하는 중');
+      const added = await AARemote.connect(repo, token);
+      await dropSamples();
+      AAList.refresh();
+      AAHome.show();
+      toast(`보관함을 연결했어요 · ${added.toLocaleString()}편을 서가에 꽂았어요`);
+    });
+  }
+
+  function disconnectRemote() {
+    return work(async () => {
+      await AARemote.disconnect();
+      AAList.refresh();
+      AAReader.close();
+      toast('보관함 연결을 끊었어요. 받아 둔 글은 남아 있어요.');
+    });
+  }
+
+  function fetchRemote() {
+    return work(async () => {
+      const n = await AARemote.fetchAll((done, total) => showProgress(done, total, `받는 중 · 묶음 ${done + 1} / ${total}`));
+      toast(n ? '모두 받아 뒀어요. 이제 인터넷 없이도 볼 수 있어요.' : '이미 모두 받아 뒀어요.');
+    });
+  }
+
+  /* 서가를 PC 의 저장소 폴더에 쓴다(크롬 · 엣지 PC 판만 된다) */
+  async function writeRemote() {
+    let dir;
+    try {
+      dir = await window.showDirectoryPicker({ id: 'aa-library', mode: 'readwrite' });
+    } catch (e) {
+      return;
+    }
+    await work(async () => {
+      const sum = await AARemote.writeFolder(dir, packStep('보관 폴더에 쓰는 중'));
+      toast(`새 글 ${sum.added.toLocaleString()}편을 썼어요(모두 ${sum.total.toLocaleString()}편). GitHub Desktop 에서 Commit 하고 Push 해 주세요.`);
+    });
+  }
+
+  /* 시작한 뒤 조용히 보관함의 새 글을 꽂는다. 안 되면 가진 것만 보여 준다 */
+  async function syncRemote() {
+    try {
+      const added = await AARemote.sync();
+      if (!added) return;
+      AAList.refresh();
+      if (AAHome.isShown()) AAHome.show();
+      toast(`보관함에서 새 글 ${added.toLocaleString()}편이 왔어요`);
+    } catch (e) {
+      /* 오프라인이면 다음에 열 때 다시 본다 */
     }
   }
 
@@ -197,6 +268,7 @@
   async function clearAll() {
     const n = state.posts.length;
     state.posts = [];
+    if (AARemote.linked()) await AARemote.disconnect();
     await AAStore.clearPosts();
     AAState.forget();
     AAShelf.emptyShelves();
@@ -207,5 +279,17 @@
     toast(n.toLocaleString() + '편을 모두 지웠어요');
   }
 
-  window.AALibrary = { load, importFiles, addPasted, clearAll, exportPack, importPack };
+  window.AALibrary = {
+    load,
+    importFiles,
+    addPasted,
+    clearAll,
+    exportPack,
+    importPack,
+    connectRemote,
+    disconnectRemote,
+    fetchRemote,
+    writeRemote,
+    syncRemote
+  };
 })();

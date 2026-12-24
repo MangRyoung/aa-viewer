@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="aav-version" content="202612250614">
+<meta name="aav-version" content="202612250627">
 <meta name="theme-color" content="#17624a">
 <title>AA 열람기</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,7 +13,7 @@
 <link rel="preload" href="fonts/Saitamaar-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Nanum+Gothic+Coding&display=swap">
-<link rel="stylesheet" href="css/app.css?v=202612250614">
+<link rel="stylesheet" href="css/app.css?v=202612250627">
 </head>
 <body>
 <div class="app" id="app" data-view="home">
@@ -95,6 +95,7 @@
   <button role="menuitem" data-open="folder" class="hide-narrow"><i data-icon="folder"></i><span><b>폴더째 불러오기</b><small>TXT 보관본 폴더를 통째로</small></span></button>
   <button role="menuitem" data-open="files"><i data-icon="file"></i><span><b>파일 고르기</b><small>.txt · 저장한 게시물 .html 여러 개</small></span></button>
   <button role="menuitem" data-open="folder" class="only-narrow"><i data-icon="folder"></i><span><b>폴더째 불러오기</b><small>되는 브라우저에서만</small></span></button>
+  <button role="menuitem" data-open="remote"><i data-icon="link"></i><span><b>깃허브 보관함</b><small>비공개 저장소의 서가를 이 기기에서</small></span></button>
   <button role="menuitem" data-open="pack"><i data-icon="book"></i><span><b>서가 묶음 열기</b><small>다른 기기에서 묶은 .aapack 파일</small></span></button>
   <button role="menuitem" data-open="paste"><i data-icon="paste"></i><span><b>붙여넣기</b><small>복사한 본문을 한 편으로 (Ctrl+V)</small></span></button>
 </div>
@@ -138,10 +139,28 @@
           <option value="off">끔</option><option value="auto">자동</option><option value="on">항상</option></select><span></span></div>
       </section>
       <section>
+        <h3 id="remoteHead">깃허브 보관함</h3>
+        <p class="note">서가를 비공개 저장소에 두고 여러 기기에서 봐요. 연결하면 서가가 바로 뜨고, 글은 펼칠 때 받아요.</p>
+        <form id="remoteOff" autocomplete="off">
+          <div class="set"><label for="remoteRepo">저장소</label><input id="remoteRepo" value="MangRyoung/aa-library" autocapitalize="off" spellcheck="false"></div>
+          <div class="set"><label for="remoteToken">읽기 열쇠</label><input id="remoteToken" type="password" placeholder="github_pat_…" autocomplete="off"></div>
+          <div class="row start"><button class="btn primary">연결하기</button></div>
+          <p class="note">열쇠는 이 브라우저에만 저장돼요.</p>
+        </form>
+        <div id="remoteOn" hidden>
+          <p class="note"><b id="remoteName"></b> 에 연결돼 있어요. 새 글은 열 때마다 저절로 꽂혀요.</p>
+          <div class="row start"><button class="btn" id="remoteAll">전부 받아 두기</button><button class="btn" id="remoteCut">연결 끊기</button></div>
+        </div>
+        <div id="remoteWriteBox" class="hide-narrow">
+          <p class="note">PC 의 서가를 저장소 폴더에 써 두고 Push 하면 다른 기기에 나타나요. 이미 있는 글은 건너뛰어요.</p>
+          <div class="row start"><button class="btn" id="remoteWrite">보관 폴더에 쓰기</button></div>
+        </div>
+      </section>
+      <section>
         <h3>서가 관리</h3>
-        <p class="note">불러온 글은 이 브라우저 안에만 저장돼요. 폰이나 다른 PC 에서도 보려면 서가를 파일 하나로 묶어 옮긴 뒤, 그 기기에서 「서가 묶음 열기」 로 여세요. 글과 폴더, 읽은 기록이 같이 가요.</p>
+        <p class="note">깃허브 없이 옮기려면 서가를 파일 하나로 묶어, 다른 기기에서 여세요.</p>
         <div class="row start">
-          <button class="btn primary" id="packOut">서가 통째로 묶기</button>
+          <button class="btn" id="packOut">서가 통째로 묶기</button>
           <button class="btn" data-open="pack">서가 묶음 열기</button>
         </div>
         <p class="note">백업 파일에는 서가 배치 · 읽은 기록 · 설정만 담겨요.</p>
@@ -187,25 +206,26 @@
 <div id="progress" hidden><div class="progress-text" id="progressText"></div><div class="progress-bar"><div id="progressFill"></div></div></div>
 <div id="toast" hidden><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
-<script src="js/util.js?v=202612250614"></script>
-<script src="js/icons.js?v=202612250614"></script>
-<script src="js/text.js?v=202612250614"></script>
-<script src="js/state.js?v=202612250614"></script>
-<script src="js/store.js?v=202612250614"></script>
-<script src="js/import.js?v=202612250614"></script>
-<script src="js/samples.js?v=202612250614"></script>
-<script src="js/shelf.js?v=202612250614"></script>
-<script src="js/view.js?v=202612250614"></script>
-<script src="js/search.js?v=202612250614"></script>
-<script src="js/menu.js?v=202612250614"></script>
-<script src="js/organize.js?v=202612250614"></script>
-<script src="js/list.js?v=202612250614"></script>
-<script src="js/drag.js?v=202612250614"></script>
-<script src="js/home.js?v=202612250614"></script>
-<script src="js/reader.js?v=202612250614"></script>
-<script src="js/settings.js?v=202612250614"></script>
-<script src="js/pack.js?v=202612250614"></script>
-<script src="js/library.js?v=202612250614"></script>
-<script src="js/app.js?v=202612250614"></script>
+<script src="js/util.js?v=202612250627"></script>
+<script src="js/icons.js?v=202612250627"></script>
+<script src="js/text.js?v=202612250627"></script>
+<script src="js/state.js?v=202612250627"></script>
+<script src="js/store.js?v=202612250627"></script>
+<script src="js/import.js?v=202612250627"></script>
+<script src="js/samples.js?v=202612250627"></script>
+<script src="js/shelf.js?v=202612250627"></script>
+<script src="js/view.js?v=202612250627"></script>
+<script src="js/search.js?v=202612250627"></script>
+<script src="js/menu.js?v=202612250627"></script>
+<script src="js/organize.js?v=202612250627"></script>
+<script src="js/list.js?v=202612250627"></script>
+<script src="js/drag.js?v=202612250627"></script>
+<script src="js/home.js?v=202612250627"></script>
+<script src="js/reader.js?v=202612250627"></script>
+<script src="js/settings.js?v=202612250627"></script>
+<script src="js/pack.js?v=202612250627"></script>
+<script src="js/remote.js?v=202612250627"></script>
+<script src="js/library.js?v=202612250627"></script>
+<script src="js/app.js?v=202612250627"></script>
 </body>
 </html>
