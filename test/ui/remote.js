@@ -40,7 +40,7 @@ async function write(page) {
   return page.$eval('#toastMsg', e => e.textContent);
 }
 
-/* 가짜 api.github.com. hub = {files, private, asked, down} */
+/* 가짜 api.github.com. hub = {files, private, asked, down, same}. 목록이 그대로면 304 로 답한다 */
 function fakeHub(page, hub) {
   return page.route('https://api.github.com/**', route => {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
@@ -52,6 +52,13 @@ function fakeHub(page, hub) {
     const name = path.replace('/contents/', '');
     hub.asked.push(name);
     if (!hub.files[name]) return route.fulfill({ status: 404, headers, body: '{}' });
+    const etag = `"${hub.files[name].length}"`;
+    if (route.request().headers()['if-none-match'] === etag) {
+      hub.same++;
+      return route.fulfill({ status: 304, headers });
+    }
+    headers.etag = etag;
+    headers['access-control-expose-headers'] = 'ETag';
     return route.fulfill({ headers, body: Buffer.from(hub.files[name], 'base64') });
   });
 }
@@ -72,7 +79,7 @@ async function connect(page, token) {
   out.first = await write(pc.page);
   await pc.page.keyboard.press('Escape');
   out.again = await write(pc.page);
-  const hub = { files: await readFolder(pc.page), private: false, asked: [], down: false };
+  const hub = { files: await readFolder(pc.page), private: false, asked: [], down: false, same: 0 };
   out.files = Object.keys(hub.files);
   await pc.page.click('#openSettings');
   await pc.page.$eval('#remoteHead', e => e.scrollIntoView());
@@ -95,6 +102,11 @@ async function connect(page, token) {
   await p.click('#home .card >> nth=0');
   await p.waitForSelector('.blk pre');
   out.askedForOne = [...hub.asked];
+  /* 바뀐 것이 없을 때 다시 열면 목록을 또 내려받지 않는다 */
+  await p.reload();
+  await p.waitForSelector('.blk pre');
+  await p.waitForTimeout(500);
+  out.notModified = hub.same;
   /* 인터넷이 끊기면: 받은 묶음의 글은 열리고, 안 받은 글은 까닭을 적는다 */
   hub.down = true;
   await p.evaluate(() => AAReader.open(AAState.state.posts.find(x => /제2화/.test(x.title)).id));

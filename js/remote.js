@@ -31,24 +31,32 @@
     return new Error(trouble);
   }
 
-  async function ask(path, accept, from = link) {
+  /* tag 를 주면 「그때와 같으면 보내지 마」 로 묻는다(304 = 바뀐 것 없음, 깃허브 사용 한도에도 안 잡힌다) */
+  async function ask(path, accept, from = link, tag = '') {
+    const headers = { Accept: accept, Authorization: 'Bearer ' + from.token };
+    if (tag) headers['If-None-Match'] = tag;
     let res;
     try {
-      res = await fetch(API + from.repo + path, { cache: 'no-store', headers: { Accept: accept, Authorization: 'Bearer ' + from.token } });
+      res = await fetch(API + from.repo + path, { cache: 'no-store', headers });
     } catch (e) {
       throw fail('offline');
     }
+    if (res.status === 304) return res;
     if (!res.ok) throw fail(res.status === 404 && path.endsWith(INDEX) ? 'empty' : res.status);
     return res;
   }
 
-  function askFile(path, from) {
-    return ask('/contents/' + path, 'application/vnd.github.raw+json', from);
+  function askFile(path, from, tag) {
+    return ask('/contents/' + path, 'application/vnd.github.raw+json', from, tag);
   }
 
-  async function readIndex(from) {
-    const index = await (await askFile(INDEX, from)).json();
+  /* 서가 목록. tag 와 같으면 null. 받은 목록의 표(tag)는 index.tag 에 */
+  async function readIndex(from, tag) {
+    const res = await askFile(INDEX, from, tag);
+    if (res.status === 304) return null;
+    const index = await res.json();
     if (index.app !== 'aa-viewer') throw fail('empty');
+    index.tag = res.headers.get('ETag') || '';
     return index;
   }
 
@@ -79,18 +87,25 @@
     await AAStore.keepForGood();
     const added = await merge(index);
     AAPack.applyRecords(index, wasEmpty);
+    LS.set('remoteTag', index.tag);
     return added;
   }
 
-  /* 열 때마다 조용히 새 글이 있는지 본다 */
+  /* 열 때마다 조용히 새 글이 있는지 본다. 목록이 지난번과 같으면 내려받지 않는다 */
   async function sync() {
-    return link ? merge(await readIndex()) : 0;
+    if (!link) return 0;
+    const index = await readIndex(link, LS.get('remoteTag', ''));
+    if (!index) return 0;
+    const added = await merge(index);
+    LS.set('remoteTag', index.tag);
+    return added;
   }
 
   /* 아직 안 받은 글은 읽을 수 없으니 서가에서도 뺀다. 받아 둔 글은 남는다 */
   async function disconnect() {
     link = null;
     LS.set('remote', null);
+    LS.set('remoteTag', '');
     const bodies = await AAStore.bodyIds();
     const lost = state.posts.filter(p => p.pack && !bodies.has(p.id)).map(p => p.id);
     await AAStore.delPosts(lost);
