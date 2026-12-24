@@ -85,10 +85,10 @@ async function connect(page, pass) {
   await connect(p, PASS);
   await toastHas(p, '보관함을 연결했어요');
   out.phone = await count(p);
-  out.shelves = await p.$$eval('#home .shelf h2', l => l.map(e => e.firstChild.textContent));
+  out.shelves = await p.$$eval('#home .shelf-name', l => l.map(e => e.textContent));
   await phone.shot('m_remote_home');
   hub.asked = [];
-  await p.click('#home .card >> nth=0');
+  await p.click('#home .card-main >> nth=0');
   await p.waitForSelector('.blk pre');
   out.askedForOne = [...hub.asked];
   /* 인터넷이 끊기면: 받은 묶음의 글은 열리고, 안 받은 글은 까닭을 적는다 */

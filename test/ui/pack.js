@@ -27,7 +27,7 @@ function fillMany(page, n) {
   const out = {};
   const pc = await H.start(false);
   await H.loadShelf(pc.page);
-  await pc.page.click('#home .card >> nth=0');
+  await pc.page.click('#home .card-main >> nth=0');
   await pc.page.waitForSelector('.blk pre');
   await pc.page.keyboard.press('m');
   await pc.page.evaluate(() => {
@@ -68,13 +68,13 @@ function fillMany(page, n) {
   await phone.shot('m_pack_done');
   await phone.page.reload();
   await phone.page.waitForSelector('#home .shelf');
-  out.shelves = await phone.page.$$eval('#home .shelf h2', l => l.map(e => e.textContent));
+  out.shelves = await phone.page.$$eval('#home .shelf-head', l => l.map(e => e.textContent));
   out.readKept = await phone.page.evaluate(() => Object.keys(AAState.state.read).length);
   out.sameBody =
     (await phone.page.evaluate(() => AAStore.readText(AAState.state.posts.find(p => /제4화/.test(p.title)).id))) ===
     (await pc.page.evaluate(() => AAStore.readText(AAState.state.posts.find(p => /제4화/.test(p.title)).id)));
   out.bodyLength = body.length;
-  await phone.page.click('#home .card >> nth=0');
+  await phone.page.click('#home .card-main >> nth=0');
   await phone.page.waitForSelector('.blk pre');
   await phone.page.setInputFiles('#packIn', { name: '아무거나.txt', mimeType: 'text/plain', buffer: Buffer.from('묶음이 아님') });
   await toastHas(phone.page, '파일이 아니에요');

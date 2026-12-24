@@ -143,19 +143,38 @@ main{overflow:auto;min-width:0;position:relative;scroll-behavior:auto}
 .hero-meta{grid-area:meta;font-size:13px;opacity:.85}
 .hero-go{grid-area:go;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18)}
 .hero-go .icon{width:22px;height:22px}
-.shelf{display:grid;gap:12px}
-.shelf h2{display:flex;align-items:baseline;gap:10px;margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
-.shelf h2 small{font-size:12.5px;font-weight:500;color:var(--muted)}
+.shelf{display:grid;gap:12px;--tone:hsl(var(--hue,158) 38% 44%);--tone-soft:hsl(var(--hue,158) 45% 50%/.12)}
+.shelf h2{margin:0;font-size:inherit;font-weight:inherit}
+.shelf-head{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px 6px 6px;margin-left:-6px;border-radius:10px;text-align:left}
+.shelf-head:hover{background:var(--hover)}
+.shelf-head>.icon{flex:none;width:22px;height:22px;padding:4px;border-radius:7px;background:var(--tone-soft);color:var(--tone);stroke-width:2.6;transform:rotate(90deg);transition:transform .15s}
+.shelf.closed .shelf-head>.icon{transform:none}
+.shelf-name{font-size:18px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.shelf-head small{flex:1;min-width:0;font-size:12.5px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shelf-head .bar{flex:none;width:72px}
+.shelf-head .bar>span{background:var(--tone)}
+.shelf.closed{padding-bottom:10px;border-bottom:1px solid var(--line-soft)}
+.few1 .shelf-head .bar,.few2 .shelf-head .bar{display:none}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.card{display:grid;gap:6px;align-content:start;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-align:left;transition:border-color .12s,box-shadow .12s,transform .12s}
-.card:hover{border-color:var(--accent);box-shadow:var(--shadow);transform:translateY(-1px)}
+.card{position:relative;display:grid;grid-template-rows:1fr auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;transition:border-color .12s,box-shadow .12s,transform .12s}
+.card::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--tone);opacity:.28}
+.card.going::before{opacity:1}
+.card.done::before{background:var(--faint);opacity:.5}
+.card:hover{border-color:var(--tone);box-shadow:var(--shadow);transform:translateY(-1px)}
+.card-main{display:grid;gap:6px;align-content:start;padding:14px 16px 14px 20px;text-align:left;min-width:0}
 .card-name{font-size:15px;font-weight:600;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.card-meta{font-size:12.5px;color:var(--muted)}
+.card-meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
+.card-meta b{font-weight:600;color:var(--tone)}
 .card .bar{margin:4px 0}
+.card .bar>span{background:var(--tone)}
 .card-foot{display:flex;align-items:baseline;gap:8px;font-size:12.5px;min-width:0}
-.card .go{color:var(--accent);font-weight:700;flex:none}
+.card .go{color:var(--tone);font-weight:700;flex:none}
 .card .next{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card.done .card-name{color:var(--muted)}
+.card.done .card-name,.card.done .card-meta b,.card.done .go{color:var(--muted)}
+.card-side{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 20px;border-top:1px solid var(--line-soft);font-size:12.5px;font-weight:600;color:var(--muted);text-align:left}
+.card-side:hover{background:var(--tone-soft);color:var(--ink)}
+.card-side small{flex:1;font-weight:500;font-size:12px}
+.card-side .icon{width:14px;height:14px}
 .welcome{max-width:640px;margin:6vh auto 0;display:grid;gap:16px;justify-items:center;text-align:center;padding:36px 24px;border:2px dashed var(--line);border-radius:20px}
 .welcome-art{font-family:var(--aa-font);font-size:16px;line-height:18px;white-space:pre;text-align:left;color:var(--muted)}
 .welcome h2{margin:0;font-size:22px;letter-spacing:-.01em}
@@ -306,7 +325,9 @@ kbd{font-family:var(--display);border:1px solid var(--line);border-bottom-width:
   .hero{padding:16px}
   .hero-title{font-size:18px}
   .cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-  .card{padding:12px}
+  .card-main{padding:12px 12px 12px 16px}
+  .card-side{padding:8px 10px 8px 16px}
+  .shelf-head .bar{width:48px}
   .welcome{margin-top:2vh;padding:28px 16px}
   #reader{padding:14px 12px calc(96px + env(safe-area-inset-bottom,0px))}
   h1{font-size:18px}

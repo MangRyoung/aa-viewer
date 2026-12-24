@@ -26,12 +26,22 @@ const H = require('./h');
 
   await H.loadShelf(p);
   await p.waitForSelector('#home .shelf');
-  out.shelves = await p.$$eval('#home .shelf h2', l => l.map(e => e.firstChild.textContent));
+  out.shelves = await p.$$eval('#home .shelf-name', l => l.map(e => e.textContent));
   out.cards = await p.$$eval('#home .card-name', l => l.map(e => e.textContent));
   await t.shot(tag + 'home');
 
+  /* 외전은 본편 카드에 붙고, 폴더 이름 줄을 누르면 접혔다가 다시 열어도 그대로다 */
+  out.side = await p.$$eval('#home .card-side', l => l.map(e => e.textContent));
+  await p.click('#home .shelf-head >> nth=1');
+  out.folded = await p.$$eval('#home .shelf', l => l.map(e => e.querySelectorAll('.card').length));
+  await t.shot(tag + 'home_folded');
+  await p.reload();
+  await p.waitForSelector('#home .shelf');
+  out.foldKept = await p.$$eval('#home .shelf.closed', l => l.length);
+  await p.click('#home .shelf-head >> nth=1');
+
   /* 카드를 누르면 그 작품의 첫 화가 열린다 */
-  await p.click('#home .card >> nth=0');
+  await p.click('#home .card-main >> nth=0');
   await p.waitForSelector('.blk pre');
   out.opened = [await text('#pSeries'), await text('#pTitle'), await text('#pIndex')];
 

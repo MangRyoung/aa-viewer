@@ -39,7 +39,7 @@ function episode(title, n, body) {
   return `${HEAD}\n${title}\n원문: https://example.com/post/${n}\n${HEAD}\n\n${body}\n\n`;
 }
 
-/* 오레마스(줄이 잘린 보관본) 12화 · 포케마스 1기 3화 · 규칙에 안 맞는 글 1편 */
+/* 오레마스(줄이 잘린 보관본) 12화 · 포케마스 1기 3화와 그 외전 2편 · 규칙에 안 맞는 글 1편 */
 function makeShelf() {
   fs.rmSync(SHELF, { recursive: true, force: true });
   fs.mkdirSync(SHELF, { recursive: true });
@@ -53,6 +53,10 @@ function makeShelf() {
   let poke = '';
   for (let i = 1; i <= 3; i++) poke += episode(`포켓몬 마스터 1기 ${i}화`, 100 + i, picture(30, 300));
   fs.writeFileSync(path.join(SHELF, '포켓몬 마스터 1기_001-003화.txt'), poke);
+  fs.writeFileSync(
+    path.join(SHELF, '포켓몬 마스터 1기_외전및기타_001-002편.txt'),
+    episode('외전 하나', 201, picture(12, 6)) + episode('외전 둘', 202, picture(12, 6))
+  );
   fs.writeFileSync(path.join(SHELF, '다른 이야기.txt'), picture(10, 5));
   return SHELF;
 }
