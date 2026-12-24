@@ -26,8 +26,9 @@
     return t.replace(/^(?:[ \t\u3000\u00a0]*\n)+/, '').replace(/(?:\n[ \t\u3000\u00a0]*)+$/, '');
   }
 
-  /* 「====…/제목/원문: 주소/====…」 머리말이 TXT 하나를 화별로 가른다 */
-  const EPISODE_HEAD = /^={20,}[ \t]*\n(.+)\n원문:[ \t]*(\S+)[ \t]*\n={20,}[ \t]*$/gm;
+  /* 「====…/제목/원문: 주소/====…」 머리말이 TXT 하나를 화별로 가른다.
+   * 12-25: 포케마스 보관본은 「원문:」 없이 주소만 적혀 있어 10화 묶음이 한 편으로 들어갔다 → 주소만 있어도 머리말로 본다 */
+  const EPISODE_HEAD = /^={20,}[ \t]*\n(.+)\n(?:원문:[ \t]*)?(https?:\/\/\S+)[ \t]*\n={20,}[ \t]*$/gm;
   function splitEpisodes(text) {
     const heads = [...text.matchAll(EPISODE_HEAD)];
     if (!heads.length) return null;

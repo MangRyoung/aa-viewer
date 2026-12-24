@@ -42,4 +42,11 @@ assert.strictEqual(T.widthJoin(talk, measure).joins, 0);
 
 assert.strictEqual(T.hash('a'), T.hash('a'));
 assert.notStrictEqual(T.hash('a'), T.hash('b'));
+
+/* 「원문:」 없이 주소만 적힌 머리말(포케마스 보관본)도 화를 가른다 */
+const bare = `${'='.repeat(72)}\n[포케마스] 그1\nhttps://example.com/1\n${'='.repeat(72)}\n\n본문 하나\n${'='.repeat(72)}\n[포케마스] 그2\nhttps://example.com/2\n${'='.repeat(72)}\n본문 둘\n`;
+const bareEps = T.splitEpisodes(bare);
+assert.strictEqual(bareEps.length, 2);
+assert.strictEqual(bareEps[1].url, 'https://example.com/2');
+assert.strictEqual(bareEps[0].text, '본문 하나');
 console.log('text.test ok');

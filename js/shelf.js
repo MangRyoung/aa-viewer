@@ -28,7 +28,7 @@
   let layout = loadLayout();
   let tree = null;
   let ordered = null;
-  let prefix = '';
+  let shorts = new Map();
   const seriesKeyCache = new Map();
 
   function loadLayout() {
@@ -199,26 +199,47 @@
     return ordered;
   }
 
-  /* 글 대부분이 같은 말로 시작하면(「이게 내 포켓몬 마스터님 」) 목록에서는 그 말을 뗀다 */
-  function computePrefix() {
-    const titles = state.posts.filter(p => !p.sample).map(p => p.title);
-    prefix = '';
-    if (titles.length < 5) return;
+  /* 한 시리즈의 글 대부분이 같은 말로 시작하면(「이게 내 포켓몬 마스터님 」) 목록에서는 그 말을 뗀다.
+   * 12-25: 서가 전체에서 한 가지만 찾던 것을 시리즈마다 찾게 고침 — 작품이 둘 이상이면 하나도 안 떼어졌다 */
+  /* 「그 1」 의 「그」 처럼 한 글자 낱말은 화 번호의 일부라 떼지 않는다 */
+  const ONE_LETTER_END = /(^| )\S $/;
+  function commonHead(titles) {
+    if (titles.length < 3) return '';
     const counts = new Map();
     for (const t of titles) {
       const words = t.split(' ');
-      for (let k = 1; k < Math.min(words.length, 6); k++) {
+      for (let k = 1; k < Math.min(words.length, 8); k++) {
         const head = words.slice(0, k).join(' ') + ' ';
         counts.set(head, (counts.get(head) || 0) + 1);
       }
     }
+    let best = '';
     for (const [head, n] of counts) {
-      if (n >= titles.length * 0.7 && head.length > prefix.length) prefix = head;
+      if (n >= titles.length * 0.7 && head.length > best.length && !ONE_LETTER_END.test(head)) best = head;
+    }
+    return best;
+  }
+
+  function computePrefix() {
+    const bySeries = new Map();
+    for (const p of state.posts) {
+      if (p.sample) continue;
+      const key = seriesKey(p);
+      if (!bySeries.has(key)) bySeries.set(key, []);
+      bySeries.get(key).push(p.title);
+    }
+    shorts = new Map();
+    for (const titles of bySeries.values()) {
+      const head = commonHead(titles);
+      if (!head) continue;
+      for (const t of titles) {
+        if (t.startsWith(head) && t.length > head.length) shorts.set(t, t.slice(head.length));
+      }
     }
   }
 
   function shortTitle(title) {
-    return prefix && title.startsWith(prefix) && title.length > prefix.length ? title.slice(prefix.length) : title;
+    return shorts.get(title) || title;
   }
 
   function detach(key) {
