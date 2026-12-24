@@ -4,8 +4,10 @@
   const { $, esc, LS } = AAUtil;
   const { state } = AAState;
 
+  const MASCOT = '　 ∧＿∧\n　（　・ω・）\n　（　つ旦O\n　と＿）＿）';
+
   const EMPTY = `<div class="welcome">
-    <div class="welcome-art" aria-hidden="true">　 ∧＿∧\n　（　・ω・）\n　（　つ旦O\n　と＿）＿）</div>
+    <div class="welcome-art" aria-hidden="true">${MASCOT}</div>
     <h2>서가가 비어 있어요</h2>
     <p>TXT 보관본 폴더를 이 창에 <b>끌어다 놓으면</b> 화별로 나눠 꽂아 드려요.</p>
     <div class="row center">
@@ -68,9 +70,12 @@
     const label = done === total ? '다시 읽기' : fresh ? '읽기 시작' : '이어 읽기';
     const next = fresh || done === total ? '' : `<span class="next">${esc(AAShelf.shortTitle(target.title))}</span>`;
     const state = done === total ? ' done' : done ? ' going' : '';
+    const name = AAShelf.seriesName(main.key);
+    const mark = done === total ? AAIcon.svg('check') : esc([...name.replace(/^[\s[(「『]+/, '')][0] || '?');
     return `<div class="card${state}">
       <button class="card-main" data-id="${esc(target.id)}">
-        <span class="card-name">${esc(AAShelf.seriesName(main.key))}</span>
+        <span class="card-cover" aria-hidden="true">${mark}</span>
+        <span class="card-name">${esc(name)}</span>
         <span class="card-meta"><span>${total.toLocaleString()}화</span>${done ? `<b>${done === total ? '다 읽음' : done.toLocaleString() + '화 읽음'}</b>` : ''}</span>
         ${bar(done, total)}
         <span class="card-foot"><span class="go">${label}</span>${next}</span>
@@ -91,26 +96,43 @@
     const done = readCount(eps);
     const groups = groupSides(seriesList);
     const open = !closed[id];
-    const width = open && groups.length <= 2 ? ` few${groups.length}` : '';
+    const width = open && groups.length <= 3 ? ' few' : '';
     const read = done ? ` · ${done.toLocaleString()}화 읽음` : '';
     const head = `<h2><button class="shelf-head" data-shelf="${esc(id)}" aria-expanded="${open}">${AAIcon.svg('right')}<span class="shelf-name">${esc(name)}</span><small>${seriesList.length}작품 · ${eps.length.toLocaleString()}화${read}</small>${bar(done, eps.length)}</button></h2>`;
     const cards = open ? `<div class="cards">${groups.map(g => seriesCard(g, lastId)).join('')}</div>` : '';
     return `<section class="shelf${width}${open ? '' : ' closed'}" style="--hue:${HUES[at % HUES.length]}">${head}${cards}</section>`;
   }
 
-  /* 맨 위의 「이어 읽기」: 마지막으로 보던 화 */
-  function heroHtml(last) {
-    if (!last) return '';
-    const series = AAShelf.seriesOf(last);
-    const at = series.eps.indexOf(last) + 1;
+  /* 맨 위의 「이어 읽기」: 마지막으로 보던 화. 아직 읽은 게 없으면 서가의 첫 화를 권한다 */
+  function heroHtml(last, first) {
+    const p = last || first;
+    const series = AAShelf.seriesOf(p);
+    const at = series.eps.indexOf(p) + 1;
     const where = `${esc(AAShelf.seriesName(series.key))} · ${at} / ${series.eps.length}`;
-    return `<button class="hero" data-id="${esc(last.id)}" data-keep="1">
-      <span class="hero-label">이어 읽기</span>
-      <span class="hero-title">${esc(last.title)}</span>
+    return `<button class="hero" data-id="${esc(p.id)}" data-keep="1">
+      <span class="hero-label">${last ? '이어 읽기' : '읽기 시작'}</span>
+      <span class="hero-title">${esc(p.title)}</span>
       <span class="hero-meta">${where}</span>
+      ${bar(readCount(series.eps), series.eps.length)}
       <span class="hero-go">${AAIcon.svg('right')}</span>
     </button>`;
   }
+
+  /* 12-25 망령 「이 휑한건 뭐야」: 이어 읽기 옆에 서가 전체의 숫자를 둔다 */
+  function summaryHtml(tree) {
+    const all = [...tree.folders.flatMap(f => f.series), ...tree.loose];
+    const eps = all.flatMap(s => s.eps);
+    const done = readCount(eps);
+    const pct = eps.length ? Math.floor((done / eps.length) * 100) : 0;
+    const stat = (value, label) => `<span class="stat"><b>${value}</b><small>${label}</small></span>`;
+    return `<div class="summary">
+      <pre class="summary-art" aria-hidden="true">${MASCOT}</pre>
+      <div class="stats">${stat(all.length.toLocaleString(), '작품')}${stat(eps.length.toLocaleString(), '화')}${stat(done.toLocaleString(), '읽은 화')}</div>
+      <div class="summary-bar">${bar(done, eps.length)}<small>${pct}%</small></div>
+    </div>`;
+  }
+
+  const FOOT = `<p class="home-foot">${AAIcon.svg('upload')}TXT 폴더를 이 창에 끌어다 놓으면 서가에 더 꽂아 드려요. <kbd>/</kbd> 로 검색해요.</p>`;
 
   function render() {
     const home = $('#home');
@@ -120,12 +142,12 @@
     }
     const tree = AAShelf.buildTree();
     const lastId = LS.get('last', null);
-    let html = heroHtml(AAState.find(lastId));
+    let html = `<div class="home-top">${heroHtml(AAState.find(lastId), AAShelf.order()[0])}${summaryHtml(tree)}</div>`;
     tree.folders.forEach(({ folder, series }, at) => {
       html += shelfHtml(folder.id, folder.name, series, lastId, at);
     });
     html += shelfHtml(AAShelf.LOOSE, '미분류', tree.loose, lastId, tree.folders.length);
-    home.innerHTML = html;
+    home.innerHTML = html + FOOT;
   }
 
   /* 서가 첫 화면으로 */
