@@ -106,6 +106,7 @@ const H = require('./h');
   await p.click('[data-act="newf"]');
   await p.fill('#list input.ren', '내 폴더');
   await p.keyboard.press('Enter');
+  await p.locator('#list li.ser[data-s="다른 이야기"]').scrollIntoViewIfNeeded();
   const grip = await p.locator('#list li.ser[data-s="다른 이야기"] .handle').boundingBox();
   const target = await p.locator('#list li.fold:has-text("내 폴더") .row-btn').boundingBox();
   await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
@@ -166,6 +167,23 @@ const H = require('./h');
   await p.reload();
   await p.waitForSelector('.blk pre');
   out.afterReload = [await text('#pTitle'), await text('#count')];
+
+  /* 장을 나누기 전에 저장한 배치(통짜 작품 하나)로 열어도 그 자리에 장들이 차례대로 선다 */
+  await p.evaluate(() => {
+    const old = {
+      folders: [{ id: 'f1', name: '내 책장', series: ['이게 내 포켓몬 마스터님'], fix: 'auto', join: true }],
+      loose: [],
+      names: {},
+      seeded: true
+    };
+    localStorage.setItem('aav:layout', JSON.stringify(old));
+    localStorage.removeItem('aav:last');
+  });
+  await p.reload();
+  await p.waitForSelector('#home .shelf');
+  out.oldLayout = await p.$$eval('#home .shelf', l =>
+    l.map(e => e.querySelector('.shelf-name').textContent + ':' + e.querySelectorAll('.card').length)
+  );
 
   console.log(JSON.stringify(out, null, 1));
   console.log('errors', JSON.stringify(t.errors));

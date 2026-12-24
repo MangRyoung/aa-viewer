@@ -39,7 +39,7 @@ function episode(title, n, body) {
   return `${HEAD}\n${title}\n원문: https://example.com/post/${n}\n${HEAD}\n\n${body}\n\n`;
 }
 
-/* 오레마스(줄이 잘린 보관본) 12화 · 포케마스 1기 3화와 그 외전 2편 · 규칙에 안 맞는 글 1편 */
+/* 오레마스(줄이 잘린 보관본) 12화와 장이 바뀌는 자리의 10화 · 포케마스 1기 3화와 그 외전 2편 · 규칙에 안 맞는 글 1편 */
 function makeShelf() {
   fs.rmSync(SHELF, { recursive: true, force: true });
   fs.mkdirSync(SHELF, { recursive: true });
@@ -50,6 +50,20 @@ function makeShelf() {
   let ore = '';
   for (let i = 1; i <= 12; i++) ore += episode(`이게 내 포켓몬 마스터님 제${i}화`, i, i === 2 ? cut : picture(20 + i * 6, 40 + i) + '\n\n찾을말' + i);
   fs.writeFileSync(path.join(SHELF, '이게 내 포켓몬 마스터님_001-012화.txt'), ore);
+  const late = [
+    '19 제1장 에필로그',
+    '20 제2장 오프닝',
+    '57 제2장 에필로그',
+    '58 제3장 오프닝',
+    '119 제4장 오프닝',
+    '503화',
+    '504화',
+    '560화',
+    '878화 제 7장 오프닝',
+    '996화 제 8장 오프닝'
+  ];
+  const chapters = late.map((name, i) => episode(`이게 내 포켓몬 마스터님 ${name}`, 300 + i, picture(14, 8))).join('');
+  fs.writeFileSync(path.join(SHELF, '이게 내 포켓몬 마스터님_0019-0996화.txt'), chapters);
   let poke = '';
   for (let i = 1; i <= 3; i++) poke += episode(`포켓몬 마스터 1기 ${i}화`, 100 + i, picture(30, 300));
   fs.writeFileSync(path.join(SHELF, '포켓몬 마스터 1기_001-003화.txt'), poke);

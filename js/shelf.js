@@ -1,4 +1,4 @@
-/* 서가 — 폴더 → 시리즈 → 화. 시리즈는 파일 이름에서 「_001-010화」 를 뗀 작품 하나이고, 폴더와 차례는 읽는 사람이 정한다(이 브라우저에 저장) */
+/* 서가 — 폴더 → 시리즈 → 화. 시리즈는 파일 이름에서 「_001-010화」 를 뗀 작품 하나(긴 작품은 장마다 하나 — chapters.js)이고, 폴더와 차례는 읽는 사람이 정한다(이 브라우저에 저장) */
 (function () {
   'use strict';
   const { LS, coll } = AAUtil;
@@ -29,13 +29,23 @@
   let tree = null;
   let ordered = null;
   let shorts = new Map();
-  const seriesKeyCache = new Map();
+  const workCache = new Map();
 
   function loadLayout() {
     const saved = LS.get('layout', null);
     const base = { folders: [], loose: [], names: {}, seeded: false };
     if (!saved || !Array.isArray(saved.folders)) return base;
-    return Object.assign(base, saved);
+    return withChapters(Object.assign(base, saved));
+  }
+
+  /* 장을 나누기 전(12-25)의 배치 · 묶음도 받는다 */
+  function withChapters(next) {
+    const placed = new Set([...next.loose, ...next.folders.flatMap(f => f.series)]);
+    next.folders.forEach(f => {
+      f.series = AAChapters.expand(f.series, placed);
+    });
+    next.loose = AAChapters.expand(next.loose, placed);
+    return next;
   }
 
   /* 목록 · 차례를 다시 셈하게 한다(글이나 배치가 바뀐 뒤) */
@@ -60,19 +70,27 @@
       .replace(/\.[^.]+$/, '');
   }
 
-  /* 글이 속한 시리즈의 열쇠: 파일 이름에서 화 범위를 뗀 것 */
-  function seriesKey(post) {
-    const source = post.source || '';
-    let key = seriesKeyCache.get(source);
-    if (key !== undefined) return key;
+  /* 파일 이름에서 화 범위를 뗀 작품 이름 */
+  function workName(source) {
+    let work = workCache.get(source);
+    if (work !== undefined) return work;
     const name = shortSource(source) || '기타';
-    key = name.replace(EPISODE_RANGE, '') || name;
-    seriesKeyCache.set(source, key);
-    return key;
+    work = name.replace(EPISODE_RANGE, '') || name;
+    workCache.set(source, work);
+    return work;
+  }
+
+  /* 글이 속한 시리즈의 열쇠: 작품 이름. 장이 나뉜 작품은 「작품 이름 N장」 */
+  function seriesKey(post) {
+    return AAChapters.split(workName(post.source || ''), post);
+  }
+
+  function defaultName(key) {
+    return AAChapters.nameOf(key) || key.replace(/_/g, ' ');
   }
 
   function seriesName(key) {
-    return layout.names[key] || key.replace(/_/g, ' ');
+    return layout.names[key] || defaultName(key);
   }
 
   function folderOf(key) {
@@ -296,7 +314,7 @@
   }
 
   function renameSeries(key, name) {
-    if (name && name !== key.replace(/_/g, ' ')) layout.names[key] = name;
+    if (name && name !== defaultName(key)) layout.names[key] = name;
     else delete layout.names[key];
     save();
   }
@@ -311,7 +329,7 @@
   }
 
   function replaceLayout(next) {
-    layout = Object.assign({ folders: [], loose: [], names: {}, seeded: true }, next);
+    layout = withChapters(Object.assign({ folders: [], loose: [], names: {}, seeded: true }, next));
     save();
   }
 

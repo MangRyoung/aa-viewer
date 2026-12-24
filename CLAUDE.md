@@ -1,7 +1,7 @@
 # CLAUDE.md — AA 열람기 저장소 (MangRyoung/aa-viewer)
 
 - 사용자에게는 한국어로 답한다. 화면 글도 한국어(영어는 코드 · 파일 이름만).
-- 원본은 이 저장소다. 12-25 현재 Claude 쪽 push 연결이 안 돼서, 고친 파일을 망령 님 PC `D:\TRPG\망각\aa-viewer` 에 넣고 망령 님이 GitHub Desktop 으로 Push 한다(그림 파일 금지 — 아래 「조심할 것」). 끝나면 알짜 작업 노트에 남긴다.
+- 원본은 이 저장소다. 2026-12-25 망령 「이제 권한 있으니까 알아서 푸쉬해」 → 고친 것은 Claude 가 `main` 에 직접 push 한다. 끝나면 알짜 작업 노트에 남긴다.
 - 2026-12-25 망령 「옛날에 만든 AA 열람기 싹 개선해서 새로 만들자. 아티팩트 말고 우리쪽 깃헙으로」 → 아티팩트 한 장짜리를 여기로 옮기며 파일을 나눴다.
 - 2026-12-25 망령 「UI들 전체적으로 투박한데 기능 / 조작 / UI 모두 개선」 → 옛 화면을 옮긴 1차 판을 버리고 화면을 다시 짰다: 서가 첫 화면(카드) · 읽기 화면의 붙어 다니는 도구 줄 · 화 끝의 다음 글 카드 · 더 보기 메뉴 · 폰 아래 줄. 단추를 한 줄에 늘어놓던 옛 모양으로 되돌리지 않는다.
 
@@ -20,6 +20,7 @@
 | `js/menu.js` `AAMenu` | 뜨는 메뉴와 가운데 창 열고 닫기(폰에서는 아래에서 올라온다) |
 | `js/home.js` `AAHome` | 서가 첫 화면 — 이어 읽기 · 폴더별 작품 카드 · 빈 서가 안내 |
 | `js/text.js` `AAText` | 화 나누기 · 줄 정리 · 블록 나누기 · 조각 잇기(화면을 안 써서 node 로 시험) |
+| `js/chapters.js` `AAChapters` | 긴 작품을 이야기의 장으로 나누는 표 `WORKS`(장이 시작하는 화 · 장 제목)와 판정. 12-25 망령 「내용적으로 나눠둬」 |
 | `js/state.js` `AAState` | 설정 · 글 목록 · 화별 기록(읽음 · 읽던 자리 · 줄 정리 켬/끔) |
 | `js/store.js` `AAStore` | IndexedDB(목록 `meta` · 본문 `text` · 내 폰트 `fonts`) |
 | `js/import.js` `AAImport` | 파일 · 붙여넣기 → 제목 · 본문 · 출처 |
@@ -45,7 +46,7 @@
 ## push 전 점검 (차례대로)
 1. 바뀐 js 마다 `node --check`
 2. `npx prettier@3.8.1 --check .` · `npx eslint@9 js sw.js`
-3. `node test/text.test.js` → `text.test ok`
+3. `node test/text.test.js` → `text.test ok` · `node test/chapters.test.js` → `chapters.test ok`
 4. `node test/ui/read.js` · `node test/ui/read.js m`(모바일) · `node test/ui/pack.js`(서가 묶음) · `node test/ui/remote.js`(깃허브 보관함) — 모두 `errors []`. 그림은 `test/ui/shots/` 에 떨어진다(저장소에는 안 넣는다).
 5. `sh tools/bump.sh` 로 판 번호를 올린다(`index.html` 의 `?v=` · meta · `version.json`).
 6. push → 라이브(mangryoung.github.io/aa-viewer)에서 데스크톱 · 모바일 둘 다 확인(콘솔 오류 없음 · 고친 화면을 실제로 열어 봄).

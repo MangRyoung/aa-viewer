@@ -30,6 +30,7 @@ const SHELL = [
   'js/state.js',
   'js/store.js',
   'js/text.js',
+  'js/chapters.js',
   'js/util.js',
   'js/view.js'
 ];
