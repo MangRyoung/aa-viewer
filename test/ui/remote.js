@@ -1,8 +1,8 @@
-/* 깃허브 보관함 — PC 에서 폴더에 쓰고, 가짜 깃허브로 폰에서 연결해 읽는다. node test/ui/remote.js [편 수] */
+/* 깃허브 보관함 — PC 에서 폴더에 잠가 쓰고, 가짜 깃허브로 폰에서 암호로 연결해 읽는다. node test/ui/remote.js [편 수] */
 const H = require('./h');
 
 const REPO = 'me/aa-library';
-const TOKEN = 'test-token';
+const PASS = '시험용 암호 열두 자';
 const count = page => page.$eval('#count', e => e.textContent);
 const toastHas = (page, re) =>
   page.waitForFunction(src => new RegExp(src).test(document.querySelector('#toastMsg').textContent), re, { timeout: 15000 });
@@ -35,39 +35,29 @@ function readFolder(page) {
 async function write(page) {
   await page.evaluate(() => (document.querySelector('#toastMsg').textContent = ''));
   await page.click('#openSettings');
-  await page.click('#remoteWrite');
+  await page.fill('#writePass', PASS);
+  await page.click('#remoteWriteBox button');
   await toastHas(page, 'Push 해 주세요');
   return page.$eval('#toastMsg', e => e.textContent);
 }
 
-/* 가짜 api.github.com. hub = {files, private, asked, down, same}. 목록이 그대로면 304 로 답한다 */
+/* 가짜 raw.githubusercontent.com. hub = {files, asked, down} */
 function fakeHub(page, hub) {
-  return page.route('https://api.github.com/**', route => {
-    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+  return page.route('https://raw.githubusercontent.com/**', route => {
+    const headers = { 'access-control-allow-origin': '*' };
     if (hub.down) return route.abort();
-    if (route.request().headers().authorization !== 'Bearer ' + TOKEN) return route.fulfill({ status: 401, headers, body: '{}' });
-    const path = new URL(route.request().url()).pathname.replace('/repos/' + REPO, '');
-    if (!path) return route.fulfill({ headers, json: { private: hub.private } });
-    const name = path.replace('/contents/', '');
+    const name = new URL(route.request().url()).pathname.replace(`/${REPO}/HEAD/`, '');
     hub.asked.push(name);
-    if (!hub.files[name]) return route.fulfill({ status: 404, headers, body: '{}' });
-    const etag = `"${hub.files[name].length}"`;
-    if (route.request().headers()['if-none-match'] === etag) {
-      hub.same++;
-      return route.fulfill({ status: 304, headers });
-    }
-    headers.etag = etag;
-    headers['access-control-expose-headers'] = 'ETag';
+    if (!hub.files[name]) return route.fulfill({ status: 404, headers, body: '' });
     return route.fulfill({ headers, body: Buffer.from(hub.files[name], 'base64') });
   });
 }
 
-async function connect(page, token) {
+async function connect(page, pass) {
   await page.click('#importBtn');
   await page.click('#importMenu [data-open="remote"]');
   await page.fill('#remoteRepo', `https://github.com/${REPO}.git`);
-  await page.fill('#remoteToken', token);
+  await page.fill('#remotePass', pass);
   await page.click('#remoteOff button');
 }
 
@@ -79,8 +69,10 @@ async function connect(page, token) {
   out.first = await write(pc.page);
   await pc.page.keyboard.press('Escape');
   out.again = await write(pc.page);
-  const hub = { files: await readFolder(pc.page), private: false, asked: [], down: false, same: 0 };
-  out.files = Object.keys(hub.files);
+  const hub = { files: await readFolder(pc.page), asked: [], down: false };
+  out.files = Object.keys(hub.files).sort();
+  /* 저장소에 올라갈 파일에 제목도 본문도 그대로 보이면 안 된다 */
+  out.locked = !Object.values(hub.files).some(b64 => /포켓몬|대사|AAPACK/.test(Buffer.from(b64, 'base64').toString('utf8')));
   await pc.page.click('#openSettings');
   await pc.page.$eval('#remoteHead', e => e.scrollIntoView());
   await pc.shot('d_remote');
@@ -88,12 +80,9 @@ async function connect(page, token) {
   const phone = await H.start(true);
   const p = phone.page;
   await fakeHub(p, hub);
-  await connect(p, 'wrong');
-  await toastHas(p, '열쇠가 틀렸');
-  await connect(p, TOKEN);
-  await toastHas(p, '공개 저장소라서');
-  hub.private = true;
-  await connect(p, TOKEN);
+  await connect(p, '틀린 암호');
+  await toastHas(p, '암호가 맞지 않아요');
+  await connect(p, PASS);
   await toastHas(p, '보관함을 연결했어요');
   out.phone = await count(p);
   out.shelves = await p.$$eval('#home .shelf h2', l => l.map(e => e.firstChild.textContent));
@@ -102,11 +91,6 @@ async function connect(page, token) {
   await p.click('#home .card >> nth=0');
   await p.waitForSelector('.blk pre');
   out.askedForOne = [...hub.asked];
-  /* 바뀐 것이 없을 때 다시 열면 목록을 또 내려받지 않는다 */
-  await p.reload();
-  await p.waitForSelector('.blk pre');
-  await p.waitForTimeout(500);
-  out.notModified = hub.same;
   /* 인터넷이 끊기면: 받은 묶음의 글은 열리고, 안 받은 글은 까닭을 적는다 */
   hub.down = true;
   await p.evaluate(() => AAReader.open(AAState.state.posts.find(x => /제2화/.test(x.title)).id));

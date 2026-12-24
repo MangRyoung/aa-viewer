@@ -3,7 +3,7 @@
 const names = s => Object.fromEntries(s.split(' ').map(n => [n, 'readonly']));
 const OURS = names('AAUtil AAIcon AAMenu AAOrganize AAPack AARemote AAHome AAText AAState AAStore AAImport AASamples AAShelf AAView AASearch AAList AADrag AAReader AASettings AALibrary');
 const WEB = names(
-  'Blob Buffer CSS File btoa CompressionStream DecompressionStream Response TextEncoder __dirname require process DOMParser FontFace Intl ResizeObserver TextDecoder URL caches cancelAnimationFrame clearTimeout console document fetch getComputedStyle indexedDB localStorage location module navigator requestAnimationFrame self setTimeout window'
+  'Blob Buffer CSS crypto File btoa CompressionStream DecompressionStream Response TextEncoder __dirname require process DOMParser FontFace Intl ResizeObserver TextDecoder URL caches cancelAnimationFrame clearTimeout console document fetch getComputedStyle indexedDB localStorage location module navigator requestAnimationFrame self setTimeout window'
 );
 module.exports = [
   { ignores: ['test/ui/shots/**'] },

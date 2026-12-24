@@ -249,7 +249,7 @@ h1{font-size:22px;font-weight:700;letter-spacing:-.015em;margin:0;text-wrap:bala
 .set{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;font-size:14px}
 .set select,.set input,.fix-row select,.field input,.field textarea{height:34px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:0 9px;min-width:0;width:100%}
 #remoteOff,#remoteOn{display:grid;gap:10px}
-#remoteWriteBox{display:grid;gap:10px}
+#remoteWriteBox{display:grid;gap:10px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line-soft)}
 #remoteHead{scroll-margin-top:72px}
 #remoteWriteBox[hidden],#remoteOff[hidden],#remoteOn[hidden]{display:none}
 .set .seg{justify-self:start;flex-wrap:wrap}

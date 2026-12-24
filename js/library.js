@@ -173,10 +173,10 @@
   }
 
   /* 깃허브 보관함을 잇는다 */
-  function connectRemote(repo, token) {
+  function connectRemote(repo, pass) {
     return work(async () => {
       showProgress(0, 1, '보관함에 연결하는 중');
-      const added = await AARemote.connect(repo, token);
+      const added = await AARemote.connect(repo, pass);
       await dropSamples();
       AAList.refresh();
       AAHome.show();
@@ -200,8 +200,8 @@
     });
   }
 
-  /* 서가를 PC 의 저장소 폴더에 쓴다(크롬 · 엣지 PC 판만 된다) */
-  async function writeRemote() {
+  /* 서가를 PC 의 저장소 폴더에 암호로 잠가서 쓴다(크롬 · 엣지 PC 판만 된다) */
+  async function writeRemote(pass) {
     let dir;
     try {
       dir = await window.showDirectoryPicker({ id: 'aa-library', mode: 'readwrite' });
@@ -209,7 +209,7 @@
       return;
     }
     await work(async () => {
-      const sum = await AARemote.writeFolder(dir, packStep('보관 폴더에 쓰는 중'));
+      const sum = await AARemote.writeFolder(dir, pass, packStep('보관 폴더에 쓰는 중'));
       toast(`새 글 ${sum.added.toLocaleString()}편을 썼어요(모두 ${sum.total.toLocaleString()}편). GitHub Desktop 에서 Commit 하고 Push 해 주세요.`);
     });
   }

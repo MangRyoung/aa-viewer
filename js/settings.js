@@ -62,13 +62,14 @@
     });
   }
 
-  /* 깃허브 보관함 칸: 이었으면 상태와 받기 · 끊기, 안 이었으면 저장소와 열쇠 칸 */
+  /* 깃허브 보관함 칸: 이었으면 상태와 받기 · 끊기, 안 이었으면 저장소와 암호 칸. 쓰기 칸은 폴더에 쓸 수 있는 브라우저(PC 크롬 · 엣지)에만 */
   function fillRemote() {
     const repo = AARemote.linked();
     $('#remoteOff').hidden = !!repo;
     $('#remoteOn').hidden = !repo;
     $('#remoteName').textContent = repo;
     $('#remoteWriteBox').hidden = !window.showDirectoryPicker;
+    $('#writePass').value = AARemote.savedPass();
   }
 
   function onConnect(e) {
@@ -77,13 +78,18 @@
       .value.trim()
       .replace(/^https:\/\/github\.com\//, '')
       .replace(/(\.git)?\/?$/, '');
-    const token = $('#remoteToken').value.trim();
-    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) {
-      toast('저장소 이름(계정/저장소)과 열쇠를 모두 넣어 주세요.');
+    const pass = $('#remotePass').value;
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !pass) {
+      toast('저장소 이름(계정/저장소)과 암호를 모두 넣어 주세요.');
       return;
     }
-    $('#remoteToken').value = '';
-    AALibrary.connectRemote(repo, token);
+    $('#remotePass').value = '';
+    AALibrary.connectRemote(repo, pass);
+  }
+
+  function onWrite(e) {
+    e.preventDefault();
+    AALibrary.writeRemote($('#writePass').value);
   }
 
   function fill() {
@@ -229,7 +235,7 @@
     $('#remoteOff').onsubmit = onConnect;
     $('#remoteCut').onclick = AALibrary.disconnectRemote;
     $('#remoteAll').onclick = AALibrary.fetchRemote;
-    $('#remoteWrite').onclick = AALibrary.writeRemote;
+    $('#remoteWriteBox').onsubmit = onWrite;
     $('#openSettings').onclick = open;
   }
 
