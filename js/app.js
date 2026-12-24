@@ -113,10 +113,11 @@
     });
   }
 
-  /* 불러오기 단추는 메뉴와 빈 서가에 여럿 있다: data-open = folder · files · paste */
+  /* 불러오기 단추는 메뉴와 빈 서가에 여럿 있다: data-open = folder · files · pack · paste */
   const OPENERS = {
     folder: () => $('#dirIn').click(),
     files: () => $('#fileIn').click(),
+    pack: () => $('#packIn').click(),
     paste: () => openPaste('', '')
   };
 
@@ -134,6 +135,11 @@
     $('#importBtn').onclick = e => AAMenu.toggleMenu($('#importMenu'), e.currentTarget);
     $('#fileIn').onchange = take;
     $('#dirIn').onchange = take;
+    $('#packIn').onchange = e => {
+      if (e.target.files[0]) AALibrary.importPack(e.target.files[0]);
+      e.target.value = '';
+    };
+    $('#packOut').onclick = AALibrary.exportPack;
     $('#clearAll').onclick = e => armed(e.currentTarget, `한 번 더 누르면 ${state.posts.length.toLocaleString()}편 삭제`, AALibrary.clearAll);
   }
 

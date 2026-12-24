@@ -1,11 +1,12 @@
-/* 화면 시험 도우미 — 저장소를 작은 서버로 띄우고 브라우저를 연다. 시험 글(test/fixtures/서가)은 여기서 만든다 */
+/* 화면 시험 도우미 — 저장소를 작은 서버로 띄우고 브라우저를 연다. 시험 글은 여기서 지어내 임시 폴더에 둔다(시험을 나란히 돌려도 안 섞이게 프로세스마다 따로) */
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..', '..');
-const SHELF = path.join(ROOT, 'test', 'fixtures', '서가');
+const SHELF = path.join(os.tmpdir(), `aa-viewer-${process.pid}`, '서가');
 const SHOTS = path.join(__dirname, 'shots');
 const TYPES = {
   '.html': 'text/html',

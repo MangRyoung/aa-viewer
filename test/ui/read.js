@@ -8,7 +8,9 @@ const H = require('./h');
   const tag = mobile ? 'm_' : 'd_';
   const out = {};
   const text = sel => p.$eval(sel, e => e.textContent);
-  const title = re => p.waitForFunction(src => new RegExp(src).test(document.querySelector('#pTitle').textContent), re);
+  /* 제목이 먼저 바뀌고 본문은 저장소에서 읽은 뒤에 그려진다 → 둘 다 기다린다 */
+  const title = re =>
+    p.waitForFunction(src => new RegExp(src).test(document.querySelector('#pTitle').textContent) && !!document.querySelector('.blk pre'), re);
   const openList = async () => {
     const closed = await p.evaluate(() => !document.querySelector('#shell').classList.contains('open'));
     if (mobile && closed) await p.click('#mList');

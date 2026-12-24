@@ -71,11 +71,42 @@
     }
   }
 
+  /* 묶음에서 온 글은 눌러 담은 채로 둔다(폰의 저장 공간을 아낀다). [{meta, gz}] */
+  async function putPacked(list) {
+    if (!dbOK) {
+      for (const p of list) memText.set(p.meta.id, await AAPack.gunzip(p.gz));
+      return true;
+    }
+    try {
+      await run(['meta', 'text'], 'readwrite', tx => {
+        for (const p of list) {
+          tx.objectStore('meta').put(p.meta);
+          tx.objectStore('text').put({ id: p.meta.id, gz: p.gz });
+        }
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function readRecord(id) {
+    return run(['text'], 'readonly', tx => tx.objectStore('text').get(id));
+  }
+
+  /* 눌러 담아 둔 본문 그대로. 풀린 채로 저장된 글이면 null */
+  async function readPacked(id) {
+    if (!dbOK) return null;
+    const rec = await readRecord(id);
+    return (rec && rec.gz) || null;
+  }
+
   async function readText(id) {
     if (memText.has(id)) return memText.get(id);
     if (!dbOK) return '';
     try {
-      const rec = await run(['text'], 'readonly', tx => tx.objectStore('text').get(id));
+      const rec = await readRecord(id);
+      if (rec && rec.gz) return await AAPack.gunzip(rec.gz);
       return rec ? rec.text : '';
     } catch (e) {
       return '';
@@ -154,6 +185,15 @@
     }
   }
 
+  /* 자리가 모자랄 때 브라우저가 서가를 저절로 비우지 않게 부탁한다(안 들어주는 브라우저도 있다) */
+  async function keepForGood() {
+    try {
+      await navigator.storage.persist();
+    } catch (e) {
+      /* 못 부탁해도 읽는 데는 지장 없다 */
+    }
+  }
+
   /* 브라우저가 이 사이트에 쓰고 있는 저장 용량(MB). 모르면 null */
   async function usageMB() {
     try {
@@ -167,6 +207,9 @@
   window.AAStore = {
     loadAll,
     putBatch,
+    putPacked,
+    readPacked,
+    keepForGood,
     getText,
     readText,
     delPost,

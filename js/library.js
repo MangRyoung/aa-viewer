@@ -1,7 +1,7 @@
 /* 서가에 글 넣고 빼기 — 시작할 때 읽어 오기 · 파일 불러오기 · 붙여넣은 글 넣기 · 전체 비우기 */
 (function () {
   'use strict';
-  const { $, LS, toast } = AAUtil;
+  const { $, LS, toast, download } = AAUtil;
   const { state } = AAState;
 
   let busy = false;
@@ -63,9 +63,9 @@
   }
 
   /* 불러오는 동안 화면 아래에 뜨는 진행 막대 */
-  function showProgress(done, total, added) {
+  function showProgress(done, total, label) {
     $('#progress').hidden = false;
-    $('#progressText').textContent = `불러오는 중 · 파일 ${done + 1} / ${total} · ${added.toLocaleString()}편`;
+    $('#progressText').textContent = label;
     $('#progressFill').style.width = Math.round((done / total) * 100) + '%';
   }
 
@@ -73,7 +73,7 @@
   async function readInto(files, sum) {
     const base = Date.now();
     for (let i = 0; i < files.length; i++) {
-      showProgress(i, files.length, sum.added);
+      showProgress(i, files.length, `불러오는 중 · 파일 ${i + 1} / ${files.length} · ${sum.added.toLocaleString()}편`);
       const items = await readItems(files[i]);
       if (!items) {
         sum.unread++;
@@ -92,10 +92,76 @@
     }
   }
 
+  function isBusy() {
+    if (busy) toast('아직 하던 일이 있어요. 끝나면 다시 시도해 주세요.');
+    return busy;
+  }
+
+  function packStep(verb) {
+    return (done, total) => showProgress(done, total, `${verb} · ${done.toLocaleString()} / ${total.toLocaleString()}편`);
+  }
+
+  /* 서가를 파일 하나로 묶어 내려받는다 */
+  async function exportPack() {
+    if (isBusy()) return;
+    const count = state.posts.filter(p => !p.sample).length;
+    if (!count) {
+      toast('묶을 글이 없어요. 먼저 글을 불러와 주세요.');
+      return;
+    }
+    AAMenu.closeAll();
+    busy = true;
+    try {
+      const blob = await AAPack.build(packStep('묶는 중'));
+      download(blob, `aa-shelf_${new Date().toLocaleDateString('sv-SE')}.aapack`);
+      toast(
+        `${count.toLocaleString()}편을 묶었어요(${Math.ceil(blob.size / 1048576).toLocaleString()}MB). 폰으로 옮겨서 「서가 묶음 열기」 로 열어 주세요.`
+      );
+    } catch (e) {
+      toast('묶다가 멈췄어요. 저장 공간을 확인하고 다시 눌러 주세요.');
+    } finally {
+      busy = false;
+      $('#progress').hidden = true;
+    }
+  }
+
+  const PACK_TROUBLE = {
+    cut: '파일이 중간에 끊겨 있어요. 파일을 다시 옮겨서 한 번 더 열면 이어져요.',
+    full: '이 기기의 저장 공간이 모자라서 중간에 멈췄어요. 자리를 비우고 다시 열면 이어져요.'
+  };
+
+  /* 다른 기기에서 만든 서가 묶음을 연다 */
+  async function importPack(file) {
+    if (isBusy()) return;
+    const pack = await AAPack.open(file);
+    if (!pack) {
+      toast('서가 묶음(.aapack) 파일이 아니에요.');
+      return;
+    }
+    AAMenu.closeAll();
+    busy = true;
+    try {
+      const wasEmpty = !state.posts.some(p => !p.sample);
+      await AAStore.keepForGood();
+      await dropSamples();
+      const sum = await AAPack.readPosts(pack, packStep('서가 여는 중'));
+      AAPack.applyRecords(pack.head, wasEmpty);
+      AAList.refresh();
+      AAHome.show();
+      const added = `${sum.added.toLocaleString()}편 넣었어요` + (sum.dup ? ` · ${sum.dup.toLocaleString()}편은 이미 있어요` : '');
+      toast(sum.failed ? `${added}. ${PACK_TROUBLE[sum.failed]}` : added);
+    } finally {
+      busy = false;
+      $('#progress').hidden = true;
+    }
+  }
+
   /* 고르거나 끌어 놓은 파일들을 불러온다 */
   async function importFiles(fileList) {
-    if (busy) {
-      toast('불러오는 중이에요. 끝나면 다시 시도해 주세요.');
+    if (isBusy()) return;
+    const pack = [...fileList].find(AAPack.isPack);
+    if (pack) {
+      importPack(pack);
       return;
     }
     const files = AAImport.readable(fileList);
@@ -141,5 +207,5 @@
     toast(n.toLocaleString() + '편을 모두 지웠어요');
   }
 
-  window.AALibrary = { load, importFiles, addPasted, clearAll };
+  window.AALibrary = { load, importFiles, addPasted, clearAll, exportPack, importPack };
 })();

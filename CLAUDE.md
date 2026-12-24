@@ -9,7 +9,7 @@
 - TXT 보관본(「====== / 제목 / 원문: 주소 / ======」 머리말로 화가 갈린 파일. 포케마스 보관본처럼 「원문:」 없이 주소만 있는 것도 같다)이나 저장한 게시물 HTML 을 불러와, AA 를 한 줄도 꺾지 않고 보여 준다.
 - **글은 이 브라우저(IndexedDB) 안에만 둔다. 서버 · 공유 DB 에 올리지 않는다**(남의 작품이다). 저장소에도 보관본을 넣지 않는다 — 시험 글은 `test/ui/h.js` 가 지어낸다.
 - 글꼴은 저장소에 들어 있다: `fonts/Saitamaar-Regular.woff2`(OFL · MS PGothic 과 글자 폭이 같다). 한글은 구글 글꼴의 나눔고딕코딩(한 자 = 16px, 굴림과 같다). 그래서 폰과 PC 의 배치가 같다. 옛 아티팩트의 「PC 에서 잰 글자 폭 표 + canvas 로 한 글자씩 그리기」 는 없앴다(12-25: 그 표 4,452자 가운데 4,442자가 내장 글꼴과 같은 폭).
-- 기기 사이에 옮기는 것은 설정의 「백업」 파일(서가 배치 · 읽은 기록 · 설정)뿐이다.
+- 기기 사이에는 파일로 옮긴다: 「서가 통째로 묶기」(`.aapack` · 글까지)와 「백업」(배치 · 읽은 기록 · 설정만). 묶음에서 온 글은 `text` 저장소에 `gz` 로 눌러 담겨 있으니 본문은 늘 `AAStore.readText` 로 읽는다.
 
 ## 파일
 | 파일 | 하는 일 |
@@ -24,6 +24,7 @@
 | `js/import.js` `AAImport` | 파일 · 붙여넣기 → 제목 · 본문 · 출처 |
 | `js/shelf.js` `AAShelf` | 폴더 → 시리즈 → 화, 새 시리즈를 꽂는 규칙 표 `RULES` |
 | `js/view.js` `AAView` | 글꼴 표 `FONTS` · `HANGUL`, 본문 그리기와 폭 맞춤 |
+| `js/pack.js` `AAPack` | 서가 묶음 `.aapack` 만들고 읽기(글 · 배치 · 읽은 기록을 기기 사이에 옮긴다) |
 | `js/search.js` `AASearch` | 본문 검색 |
 | `js/list.js` `AAList` · `js/drag.js` `AADrag` | 왼쪽 목록 · 정리 모드 · 끌어 옮기기 |
 | `js/organize.js` `AAOrganize` | 정리 모드의 옮기기 메뉴 · 작품 / 화 / 미분류 삭제 |
@@ -43,7 +44,7 @@
 1. 바뀐 js 마다 `node --check`
 2. `npx prettier@3.8.1 --check .` · `npx eslint@9 js sw.js`
 3. `node test/text.test.js` → `text.test ok`
-4. `node test/ui/read.js` · `node test/ui/read.js m`(모바일) — 둘 다 `errors []`. 그림은 `test/ui/shots/` 에 떨어진다(저장소에는 안 넣는다).
+4. `node test/ui/read.js` · `node test/ui/read.js m`(모바일) · `node test/ui/pack.js`(서가 묶음) — 모두 `errors []`. 그림은 `test/ui/shots/` 에 떨어진다(저장소에는 안 넣는다).
 5. `sh tools/bump.sh` 로 판 번호를 올린다(`index.html` 의 `?v=` · meta · `version.json`).
 6. push → 라이브(mangryoung.github.io/aa-viewer)에서 데스크톱 · 모바일 둘 다 확인(콘솔 오류 없음 · 고친 화면을 실제로 열어 봄).
 

@@ -57,7 +57,7 @@
     }
   }
 
-  /* 글을 파일로 내려받기. 주소는 조금 뒤에 거둔다 */
+  /* 글(또는 Blob)을 파일로 내려받기. 큰 파일도 다 받을 만큼 기다렸다가 주소를 거둔다 */
   function download(text, fileName, type) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: type || 'application/json' }));
@@ -65,7 +65,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
 
   /* 한 번 누르면 「정말요?」 로 바뀌고, 한 번 더 눌러야 실행되는 단추. 몇 초 지나면 원래대로 */

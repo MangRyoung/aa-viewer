@@ -11,9 +11,11 @@
     <div class="row center">
       <button class="btn primary big hide-narrow" data-open="folder">${AAIcon.svg('folder')}폴더째 불러오기</button>
       <button class="btn big" data-open="files">${AAIcon.svg('file')}파일 고르기</button>
+      <button class="btn big" data-open="pack">${AAIcon.svg('book')}서가 묶음 열기</button>
       <button class="btn big" data-open="paste">${AAIcon.svg('paste')}붙여넣기</button>
     </div>
     <ul class="welcome-notes">
+      <li>다른 기기에 넣어 둔 글은 여기서 바로 보이지 않아요. 그 기기의 설정에서 「서가 통째로 묶기」 를 누르고, 그 파일을 옮겨 와서 열어 주세요.</li>
       <li>「====== / 제목 / 원문: 주소 / ======」 머리말이 있는 TXT 는 화별로 저절로 나눠요.</li>
       <li>Ctrl+S 로 저장한 게시물 .html 이나, 복사한 본문을 Ctrl+V 로 붙여넣어도 돼요.</li>
       <li>글은 이 브라우저 안에만 저장돼요. AA 글꼴은 열람기에 들어 있어서 따로 깔 것이 없어요.</li>
