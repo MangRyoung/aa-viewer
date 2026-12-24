@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="aav-version" content="202612250450">
+<meta name="theme-color" content="#17624a">
+<title>AA 열람기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 fill=%22%2317624a%22/%3E%3Cg fill=%22none%22 stroke=%22%23fff%22 stroke-width=%2230%22 stroke-linecap=%22square%22%3E%3Cpath d=%22M96 366 166 146 236 366M124 290H208M276 366 346 146 416 366M304 290H388%22/%3E%3C/g%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="fonts/Saitamaar-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Nanum+Gothic+Coding&display=swap">
+<link rel="stylesheet" href="css/app.css?v=202612250450">
+</head>
+<body>
+<div class="app" id="app" data-view="home">
+  <header class="top">
+    <button class="ibtn" id="libToggle" aria-label="서가 목록 열고 닫기" title="서가 목록 (L)"><i data-icon="menu"></i></button>
+    <button class="brand" id="goHome" title="서가로"><span class="logo">AA</span><span class="brand-name">열람기</span></button>
+    <div class="crumb" id="crumb"></div>
+    <button class="btn primary" id="importBtn" aria-haspopup="menu" aria-expanded="false"><i data-icon="upload"></i><span>불러오기</span></button>
+    <button class="ibtn only-read hide-narrow" id="zenBtn" aria-label="몰입 보기" title="몰입 보기 (Z)"><i data-icon="focus"></i></button>
+    <button class="ibtn" id="openSettings" aria-label="설정" title="설정"><i data-icon="settings"></i></button>
+    <input type="file" id="fileIn" multiple accept=".html,.htm,.txt,.text,.aa,.mlt,.ast" hidden>
+    <input type="file" id="dirIn" webkitdirectory multiple hidden>
+  </header>
+
+  <div class="shell" id="shell">
+    <aside class="lib" aria-label="불러온 글 목록">
+      <div class="lib-top">
+        <label class="search"><i data-icon="search"></i><input type="search" id="q" placeholder="제목 검색 · Enter 는 본문까지" aria-label="제목 검색"></label>
+        <div class="lib-meta">
+          <span id="count">0편</span>
+          <select id="sortSel" aria-label="정렬"><option value="orig">폴더별</option><option value="title">제목순</option><option value="added">불러온 순</option></select>
+          <button class="chip-btn" id="editBtn" aria-pressed="false" title="폴더 만들기 · 이름 바꾸기 · 끌어서 옮기기"><i data-icon="edit"></i><span>정리</span></button>
+        </div>
+      </div>
+      <ul id="list"></ul>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main id="main">
+      <div class="readbar"><div id="readbarFill"></div></div>
+
+      <section id="home"></section>
+
+      <section id="reader" hidden>
+        <div class="rhead">
+          <div class="rseries" id="pSeries"></div>
+          <h1 id="pTitle"></h1>
+          <div class="stats" id="pStats"></div>
+        </div>
+        <div class="rtools" id="rtools">
+          <div class="stepper">
+            <button class="ibtn" data-step="-1" aria-label="이전 글" title="이전 글 (←)"><i data-icon="left"></i></button>
+            <span class="index" id="pIndex"></span>
+            <button class="ibtn" data-step="1" aria-label="다음 글" title="다음 글 (→)"><i data-icon="right"></i></button>
+          </div>
+          <span class="grow"></span>
+          <div class="size" role="group" aria-label="글자 크기">
+            <button class="ibtn" id="sizeDown" aria-label="글자 작게" title="글자 작게 (−)"><i data-icon="minus"></i></button>
+            <span id="sizeVal">16</span>
+            <button class="ibtn" id="sizeUp" aria-label="글자 크게" title="글자 크게 (+)"><i data-icon="plus"></i></button>
+          </div>
+          <div class="seg" id="fitSeg" role="group" aria-label="폭 맞춤 (F)">
+            <button data-fit="all" title="화 전체를 가장 넓은 줄에 맞춰 줄여요"><i data-icon="fitAll"></i><span>전체 폭</span></button>
+            <button data-fit="block" title="그림마다 따로 줄여요. 줄어든 그림은 누르면 원래 크기로 봐요"><i data-icon="fitBlock"></i><span>그림별</span></button>
+            <button data-fit="off" title="줄이지 않고 옆으로 밀어 봐요"><i data-icon="fitOff"></i><span>원래 크기</span></button>
+          </div>
+          <span class="scale" id="scaleVal"></span>
+          <button class="ibtn" id="moreBtn" aria-label="더 보기" aria-haspopup="menu" aria-expanded="false" title="줄 정리 · 복사 · 삭제"><i data-icon="dots"></i></button>
+        </div>
+        <div class="notice" id="notice" hidden></div>
+        <p id="hint" hidden>작게 줄어든 그림은 누르면 원래 크기로 보고 옆으로 밀어 볼 수 있어요. 다시 누르면 돌아와요.</p>
+        <div class="sheet" id="sheet"><div id="wrap"></div></div>
+        <div class="endcard" id="endCard"></div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="mnav" aria-label="글 넘기기">
+    <button class="ibtn" id="mList" aria-label="서가 목록"><i data-icon="menu"></i></button>
+    <button class="ibtn" data-step="-1" aria-label="이전 글"><i data-icon="left"></i></button>
+    <span class="index" id="mIndex"></span>
+    <button class="ibtn" data-step="1" aria-label="다음 글"><i data-icon="right"></i></button>
+    <button class="ibtn" id="mMore" aria-label="더 보기"><i data-icon="dots"></i></button>
+  </nav>
+</div>
+
+<div class="menu" id="importMenu" role="menu" hidden>
+  <button role="menuitem" data-open="folder" class="hide-narrow"><i data-icon="folder"></i><span><b>폴더째 불러오기</b><small>TXT 보관본 폴더를 통째로</small></span></button>
+  <button role="menuitem" data-open="files"><i data-icon="file"></i><span><b>파일 고르기</b><small>.txt · 저장한 게시물 .html 여러 개</small></span></button>
+  <button role="menuitem" data-open="folder" class="only-narrow"><i data-icon="folder"></i><span><b>폴더째 불러오기</b><small>되는 브라우저에서만</small></span></button>
+  <button role="menuitem" data-open="paste"><i data-icon="paste"></i><span><b>붙여넣기</b><small>복사한 본문을 한 편으로 (Ctrl+V)</small></span></button>
+</div>
+
+<div class="menu" id="moreMenu" role="menu" hidden>
+  <button role="menuitemcheckbox" data-more="repair" id="repairBtn"><i data-icon="lines"></i><span><b>줄 정리</b><small id="repairNote">잘린 줄 붙이기 · 낀 빈 줄 없애기 (R)</small></span><i data-icon="check" class="tick"></i></button>
+  <button role="menuitemcheckbox" data-more="join" id="joinBtn"><i data-icon="join"></i><span><b>조각 잇기 <em>실험</em></b><small id="joinNote">남은 짧은 조각을 윗줄에 붙여 봐요</small></span><i data-icon="check" class="tick"></i></button>
+  <button role="menuitemcheckbox" data-more="read" id="readBtn"><i data-icon="book"></i><span><b>읽음 표시</b><small>끝까지 읽으면 저절로 표시돼요 (M)</small></span><i data-icon="check" class="tick"></i></button>
+  <hr>
+  <button role="menuitem" data-more="copy"><i data-icon="copy"></i><span><b>본문 복사</b><small>지금 보이는 모양 그대로</small></span></button>
+  <button role="menuitem" data-more="source" id="sourceBtn"><i data-icon="link"></i><span><b>원문 열기</b></span></button>
+  <button role="menuitem" data-more="top"><i data-icon="up"></i><span><b>맨 위로</b></span></button>
+  <hr>
+  <button role="menuitem" data-more="remove" class="danger"><i data-icon="trash"></i><span><b>이 글 삭제</b></span></button>
+</div>
+
+<div class="overlay" id="settings" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <header><h2 id="setTitle">설정</h2><button class="ibtn" data-close aria-label="닫기"><i data-icon="close"></i></button></header>
+    <div class="modal-body">
+      <section>
+        <h3>보기</h3>
+        <div class="set"><span>화면</span><div class="seg" data-setting="theme"><button data-v="auto">기기 따라감</button><button data-v="light">밝게</button><button data-v="dark">어둡게</button></div></div>
+        <div class="set"><span>종이</span><div class="seg" data-setting="paper"><button data-v="theme">화면 따라감</button><button data-v="white">흰 종이</button><button data-v="cream">미색</button></div></div>
+        <div class="set"><span>줄 간격</span><div class="seg" data-setting="lh" data-number><button data-v="0">붙임</button><button data-v="2">기본</button><button data-v="4">넓게</button><button data-v="8">아주 넓게</button></div></div>
+      </section>
+      <section>
+        <h3>글꼴</h3>
+        <div class="set"><label for="fontSel">AA 글꼴</label><select id="fontSel"></select></div>
+        <div class="set"><label for="hangulSel">한글 글꼴</label><select id="hangulSel"></select></div>
+        <div class="set"><span>내 폰트 파일</span><div class="row start"><button class="btn" id="userFontBtn">.ttf · .otf · .woff 고르기</button><span class="note" id="userFontName"></span></div></div>
+        <p class="note" id="fontStat"></p>
+        <input type="file" id="userFontIn" accept=".ttf,.otf,.woff,.woff2,.ttc" hidden>
+      </section>
+      <section>
+        <h3>줄 정리</h3>
+        <p class="note">TXT 로 옮기다 줄마다 낀 빈 줄을 없애고, 잘린 줄을 다시 붙여요. 폴더마다 정하고, 화에서 직접 바꾼 것은 그 화에만 남아요.</p>
+        <div id="folderFix"></div>
+        <div class="fix-row"><span class="nm muted">그 밖의 글</span><select id="repairSel" aria-label="그 밖의 글 줄 정리">
+          <option value="off">끔</option><option value="auto">자동</option><option value="on">항상</option></select><span></span></div>
+      </section>
+      <section>
+        <h3>서가 관리</h3>
+        <p class="note">불러온 글은 이 브라우저 안에만 저장되고 어디에도 올라가지 않아요. 백업 파일에는 서가 배치 · 읽은 기록 · 설정만 담겨요.</p>
+        <div class="row start">
+          <button class="btn" id="backupOut">백업 내려받기</button>
+          <button class="btn" id="backupInBtn">백업 불러오기</button>
+          <input type="file" id="backupIn" accept=".json" hidden>
+          <button class="btn danger" id="clearAll">글 전체 비우기</button>
+        </div>
+        <p class="note" id="storeNote"></p>
+      </section>
+      <section>
+        <h3>단축키</h3>
+        <dl class="keys">
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>이전 · 다음 글</dd>
+          <dt><kbd>Space</kbd></dt><dd>한 화면 아래로</dd>
+          <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>글자 크기</dd>
+          <dt><kbd>F</kbd></dt><dd>폭 맞춤 바꾸기</dd>
+          <dt><kbd>R</kbd></dt><dd>줄 정리</dd>
+          <dt><kbd>M</kbd></dt><dd>읽음 표시</dd>
+          <dt><kbd>L</kbd></dt><dd>서가 목록 열고 닫기</dd>
+          <dt><kbd>Z</kbd></dt><dd>몰입 보기</dd>
+          <dt><kbd>/</kbd></dt><dd>검색</dd>
+          <dt><kbd>Ctrl</kbd>+<kbd>V</kbd></dt><dd>복사한 본문 붙여넣기</dd>
+        </dl>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="paste" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pasteHead">
+    <header><h2 id="pasteHead">붙여넣어 추가</h2><button class="ibtn" data-close aria-label="닫기"><i data-icon="close"></i></button></header>
+    <div class="modal-body">
+      <div class="field"><label for="pasteTitle">제목</label><input type="text" id="pasteTitle" placeholder="예: 제12화"></div>
+      <div class="field"><label for="pasteText">본문</label><textarea id="pasteText" spellcheck="false" placeholder="게시물 본문을 복사해서 여기에 붙여넣어요"></textarea></div>
+      <div class="row"><button class="btn" data-close>취소</button><button class="btn primary" id="pasteAdd">서가에 추가</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="drop" hidden><div><i data-icon="upload"></i>여기에 놓으면 불러와요</div></div>
+<div id="progress" hidden><div class="progress-text" id="progressText"></div><div class="progress-bar"><div id="progressFill"></div></div></div>
+<div id="toast" hidden><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
+
+<script src="js/util.js?v=202612250450"></script>
+<script src="js/icons.js?v=202612250450"></script>
+<script src="js/text.js?v=202612250450"></script>
+<script src="js/state.js?v=202612250450"></script>
+<script src="js/store.js?v=202612250450"></script>
+<script src="js/import.js?v=202612250450"></script>
+<script src="js/samples.js?v=202612250450"></script>
+<script src="js/shelf.js?v=202612250450"></script>
+<script src="js/view.js?v=202612250450"></script>
+<script src="js/search.js?v=202612250450"></script>
+<script src="js/menu.js?v=202612250450"></script>
+<script src="js/list.js?v=202612250450"></script>
+<script src="js/drag.js?v=202612250450"></script>
+<script src="js/home.js?v=202612250450"></script>
+<script src="js/reader.js?v=202612250450"></script>
+<script src="js/settings.js?v=202612250450"></script>
+<script src="js/library.js?v=202612250450"></script>
+<script src="js/app.js?v=202612250450"></script>
+</body>
+</html>

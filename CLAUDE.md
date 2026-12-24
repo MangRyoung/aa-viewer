@@ -1,0 +1,53 @@
+# CLAUDE.md — AA 열람기 저장소 (MangRyoung/aa-viewer)
+
+- 사용자에게는 한국어로 답한다. 화면 글도 한국어(영어는 코드 · 파일 이름만).
+- 원본은 이 저장소다. 고친 것은 직접 push 하고, 끝나면 알짜 작업 노트에 남긴다.
+- 2026-12-25 망령 「옛날에 만든 AA 열람기 싹 개선해서 새로 만들자. 아티팩트 말고 우리쪽 깃헙으로」 → 아티팩트 한 장짜리를 여기로 옮기며 파일을 나눴다.
+- 2026-12-25 망령 「UI들 전체적으로 투박한데 기능 / 조작 / UI 모두 개선」 → 옛 화면을 옮긴 1차 판을 버리고 화면을 다시 짰다: 서가 첫 화면(카드) · 읽기 화면의 붙어 다니는 도구 줄 · 화 끝의 다음 글 카드 · 더 보기 메뉴 · 폰 아래 줄. 단추를 한 줄에 늘어놓던 옛 모양으로 되돌리지 않는다.
+
+## 무엇을 하는 도구인가
+- TXT 보관본(「====== / 제목 / 원문: 주소 / ======」 머리말로 화가 갈린 파일)이나 저장한 게시물 HTML 을 불러와, AA 를 한 줄도 꺾지 않고 보여 준다.
+- **글은 이 브라우저(IndexedDB) 안에만 둔다. 서버 · 공유 DB 에 올리지 않는다**(남의 작품이다). 저장소에도 보관본을 넣지 않는다 — 시험 글은 `test/ui/h.js` 가 지어낸다.
+- 글꼴은 저장소에 들어 있다: `fonts/Saitamaar-Regular.woff2`(OFL · MS PGothic 과 글자 폭이 같다). 한글은 구글 글꼴의 나눔고딕코딩(한 자 = 16px, 굴림과 같다). 그래서 폰과 PC 의 배치가 같다. 옛 아티팩트의 「PC 에서 잰 글자 폭 표 + canvas 로 한 글자씩 그리기」 는 없앴다(12-25: 그 표 4,452자 가운데 4,442자가 내장 글꼴과 같은 폭).
+- 기기 사이에 옮기는 것은 설정의 「백업」 파일(서가 배치 · 읽은 기록 · 설정)뿐이다.
+
+## 파일
+| 파일 | 하는 일 |
+|---|---|
+| `js/util.js` `AAUtil` | 요소 찾기 · HTML 글자 피하기 · localStorage · 알림 줄 · 내려받기 · 두 번 눌러야 되는 단추 |
+| `js/icons.js` `AAIcon` | 선 아이콘 표 `PATHS`(`<i data-icon="이름">` 자리를 채운다) |
+| `js/menu.js` `AAMenu` | 뜨는 메뉴와 가운데 창 열고 닫기(폰에서는 아래에서 올라온다) |
+| `js/home.js` `AAHome` | 서가 첫 화면 — 이어 읽기 · 폴더별 작품 카드 · 빈 서가 안내 |
+| `js/text.js` `AAText` | 화 나누기 · 줄 정리 · 블록 나누기 · 조각 잇기(화면을 안 써서 node 로 시험) |
+| `js/state.js` `AAState` | 설정 · 글 목록 · 화별 기록(읽음 · 읽던 자리 · 줄 정리 켬/끔) |
+| `js/store.js` `AAStore` | IndexedDB(목록 `meta` · 본문 `text` · 내 폰트 `fonts`) |
+| `js/import.js` `AAImport` | 파일 · 붙여넣기 → 제목 · 본문 · 출처 |
+| `js/shelf.js` `AAShelf` | 폴더 → 시리즈 → 화, 새 시리즈를 꽂는 규칙 표 `RULES` |
+| `js/view.js` `AAView` | 글꼴 표 `FONTS` · `HANGUL`, 본문 그리기와 폭 맞춤 |
+| `js/search.js` `AASearch` | 본문 검색 |
+| `js/list.js` `AAList` · `js/drag.js` `AADrag` | 왼쪽 목록 · 정리 모드 · 끌어 옮기기 |
+| `js/reader.js` `AAReader` | 글 열기 · 줄 정리 · 이전/다음 · 읽음 |
+| `js/settings.js` `AASettings` · `js/library.js` `AALibrary` · `js/app.js` | 설정 창과 백업 · 서가에 넣고 빼기 · 시작과 단추 잇기 |
+| `sw.js` | 한 번 연 뒤에는 인터넷 없이도 열림(열람기 파일은 새것 먼저, 글꼴은 받아 둔 것) |
+
+## 코드 지침 (다른 도구 저장소와 같은 약속)
+1. **한 줄에 한 문장.** 들여쓰기 2칸 · 작은따옴표 · 줄 너비 150(`.prettierrc.json`). `npx prettier@3.8.1 --check .` 가 통과해야 한다(판 번호 고정 — 다른 저장소와 같이 올린다).
+2. **함수는 한 가지 일만.** 화면 두 장(100줄쯤)을 넘기면 이름 붙은 작은 함수로 나눈다.
+3. **같은 일을 하는 코드는 한 벌만.** 작은 도우미는 `js/util.js` 에. 글을 읽어 판정하는 것은 표 하나 + 판정 함수 하나로(`shelf.js` 의 `RULES`, `app.js` 의 `GLOBAL_KEYS` · `READ_KEYS` · `MORE` · `OPENERS`, `list.js` 의 `ACTIONS`).
+4. **죽은 코드를 남기지 않는다.** `npx eslint@9 js sw.js` 의 「never used」 · 「not defined」 가 새로 생기면 안 된다. 새 파일을 만들면 `eslint.config.js` 의 `OURS` 에 이름을 더한다.
+5. **결정 주석은 함수(또는 표) 위에** 한두 줄. 지우지 않는다.
+6. **기능 고치기와 정리를 한 커밋에 섞지 않는다.**
+
+## push 전 점검 (차례대로)
+1. 바뀐 js 마다 `node --check`
+2. `npx prettier@3.8.1 --check .` · `npx eslint@9 js sw.js`
+3. `node test/text.test.js` → `text.test ok`
+4. `node test/ui/read.js` · `node test/ui/read.js m`(모바일) — 둘 다 `errors []`. 그림은 `test/ui/shots/` 에 떨어진다(저장소에는 안 넣는다).
+5. `sh tools/bump.sh` 로 판 번호를 올린다(`index.html` 의 `?v=` · meta · `version.json`).
+6. push → 라이브(mangryoung.github.io/aa-viewer)에서 데스크톱 · 모바일 둘 다 확인(콘솔 오류 없음 · 고친 화면을 실제로 열어 봄).
+
+## 조심할 것
+- 저장소에 png · jpg 같은 그림 파일을 넣지 않는다. 12-25: push 권한이 없어 망령 님 PC 폴더로 넘길 때, 파일 다리가 그림에 꼬리표를 덧붙여 git 이 「바뀜」 으로 본다. svg 파일도 마찬가지다. 그래서 앱 아이콘은 파일 없이 `index.html` · `manifest.webmanifest` 안에 data 주소로 적혀 있다(둘을 같이 고친다).
+- AA 본문(`.aa`)의 css 는 자간 · 커닝 · 합자 · 문장부호 좁히기를 모두 끈 것이다. 한 줄이라도 빼면 칸이 밀린다.
+- 저장 값의 열쇠(`aav:settings` · `layout` · `read` · `pos` …)와 IndexedDB 이름(`aa-viewer`)을 바꾸면 읽는 사람의 서가가 사라진다. 모양을 바꿀 때는 옛 값을 읽어 옮기는 코드를 같이 넣는다.
+- 줄 정리 · 조각 잇기는 「보여 줄 때만」 고친다. 저장된 본문은 파일 그대로다.

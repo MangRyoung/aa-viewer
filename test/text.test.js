@@ -1,0 +1,45 @@
+/* 글 다루기(js/text.js) 시험 — node test/text.test.js */
+const assert = require('assert');
+const T = require('../js/text.js');
+
+const HEAD = '='.repeat(30);
+const two = `${HEAD}\n제1화\n원문: https://example.com/1\n${HEAD}\n\n가나다\n\n${HEAD}\n제2화\n원문: https://example.com/2\n${HEAD}\n라마바\n`;
+const eps = T.splitEpisodes(two);
+assert.strictEqual(eps.length, 2);
+assert.deepStrictEqual([eps[0].title, eps[0].url, eps[0].text], ['제1화', 'https://example.com/1', '가나다']);
+assert.strictEqual(eps[1].text, '라마바');
+assert.strictEqual(T.splitEpisodes('머리말 없는 글'), null);
+
+assert.strictEqual(T.normalize('a\r\nb\rc\u200b\ufeff'), 'a\nb\nc');
+assert.strictEqual(T.trimBlank('\n \n　\n글 \n\n'), '글 ');
+assert.strictEqual(T.lineCount('a\nb\nc'), 3);
+
+/* 반각 공백으로 끝난 줄은 다음 줄과 붙는다. 빈 줄 앞에서는 안 붙는다 */
+assert.strictEqual(T.softCount('ab \ncd\nef \n\ngh'), 1);
+assert.strictEqual(T.repair('ab \ncd\nef \n\ngh'), 'ab cd\nef \n\ngh');
+
+/* 줄마다 낀 빈 줄 */
+assert.strictEqual(T.dblRatio('a\n\nb\n\nc\n\nd'), 0.75);
+assert.strictEqual(T.undouble('a\n\nb\n\n\n\nc'), 'a\nb\n\nc');
+assert.strictEqual(T.fix('a \n\nb\n\nc', { dbl: true, soft: 1 }), 'a b\nc');
+
+/* 빈 줄이 블록을 가르고, 빈 줄 수는 gap 으로 남는다 */
+assert.deepStrictEqual(T.blocks('a\nb\n\n\nc'), [
+  { text: 'a\nb', gap: 0 },
+  { text: 'c', gap: 2 }
+]);
+
+/* 조각 잇기: 둘레 줄 폭에 맞아떨어지는 짧은 조각만 붙는다(글자 하나 = 16px 로 잰다) */
+const measure = s => s.length * 16;
+const wide = '＿'.repeat(30);
+const art = [wide, wide, '＿'.repeat(20), '＿'.repeat(9), wide, wide, wide].join('\n');
+const joined = T.widthJoin(art, measure);
+assert.strictEqual(joined.joins, 1);
+assert.strictEqual(joined.text.split('\n').length, 6);
+/* 한글 대사 줄은 붙이지 않는다 */
+const talk = [wide, wide, '가나다라마바사아자차카타파하가나다라마바', '가나다라마바사아자', wide, wide, wide].join('\n');
+assert.strictEqual(T.widthJoin(talk, measure).joins, 0);
+
+assert.strictEqual(T.hash('a'), T.hash('a'));
+assert.notStrictEqual(T.hash('a'), T.hash('b'));
+console.log('text.test ok');

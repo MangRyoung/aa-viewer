@@ -1,0 +1,160 @@
+/* 서가 저장(IndexedDB) — 목록(meta)과 본문(text)을 따로 둬서 1,000편이 넘어도 목록이 가볍다. 글은 이 브라우저 안에만 남는다 */
+(function () {
+  'use strict';
+  const DB_NAME = 'aa-viewer';
+  const DB_VERSION = 1;
+  const TEXT_CACHE_MAX = 8;
+
+  let dbPromise = null;
+  /* 저장이 막힌 브라우저(사생활 보호 창 등)에서는 창을 닫을 때까지만 메모리에 둔다 */
+  let dbOK = true;
+  const memText = new Map();
+  const textCache = new Map();
+
+  function openDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      const r = indexedDB.open(DB_NAME, DB_VERSION);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('text')) d.createObjectStore('text', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('fonts')) d.createObjectStore('fonts', { keyPath: 'name' });
+      };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+      r.onblocked = () => reject(new Error('blocked'));
+    });
+    return dbPromise;
+  }
+
+  /* 한 거래 안에서 fn(tx) 을 돌리고, fn 이 돌려준 요청의 결과를 준다 */
+  async function run(stores, mode, fn) {
+    const d = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = d.transaction(stores, mode);
+      const out = fn(tx);
+      tx.oncomplete = () => resolve(out && 'result' in out ? out.result : undefined);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+
+  /* 저장된 목록 전부. 저장을 못 쓰는 브라우저면 null */
+  async function loadAll() {
+    try {
+      return await run(['meta'], 'readonly', tx => tx.objectStore('meta').getAll());
+    } catch (e) {
+      dbOK = false;
+      return null;
+    }
+  }
+
+  /* [{meta, text}] 를 한 번에 넣는다. 저장 공간이 모자라면 false */
+  async function putBatch(list) {
+    if (!dbOK) {
+      list.forEach(p => memText.set(p.meta.id, p.text));
+      return true;
+    }
+    try {
+      await run(['meta', 'text'], 'readwrite', tx => {
+        const meta = tx.objectStore('meta');
+        const text = tx.objectStore('text');
+        for (const p of list) {
+          meta.put(p.meta);
+          text.put({ id: p.meta.id, text: p.text });
+        }
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function readText(id) {
+    if (memText.has(id)) return memText.get(id);
+    if (!dbOK) return '';
+    try {
+      const rec = await run(['text'], 'readonly', tx => tx.objectStore('text').get(id));
+      return rec ? rec.text : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  /* 본문 하나. 방금 본 몇 편은 기억해 둔다(이전 · 다음으로 오갈 때) */
+  async function getText(id) {
+    if (textCache.has(id)) return textCache.get(id);
+    const text = await readText(id);
+    textCache.set(id, text);
+    if (textCache.size > TEXT_CACHE_MAX) textCache.delete(textCache.keys().next().value);
+    return text;
+  }
+
+  async function delPost(id) {
+    memText.delete(id);
+    textCache.delete(id);
+    if (!dbOK) return;
+    try {
+      await run(['meta', 'text'], 'readwrite', tx => {
+        tx.objectStore('meta').delete(id);
+        tx.objectStore('text').delete(id);
+      });
+    } catch (e) {
+      /* 지우지 못한 글은 다음에 열 때 다시 보인다 */
+    }
+  }
+
+  async function clearPosts() {
+    memText.clear();
+    textCache.clear();
+    if (!dbOK) return;
+    try {
+      await run(['meta', 'text'], 'readwrite', tx => {
+        tx.objectStore('meta').clear();
+        tx.objectStore('text').clear();
+      });
+    } catch (e) {
+      /* 위와 같다 */
+    }
+  }
+
+  async function getFont() {
+    try {
+      return await run(['fonts'], 'readonly', tx => tx.objectStore('fonts').get('user'));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function putFont(rec) {
+    try {
+      await run(['fonts'], 'readwrite', tx => tx.objectStore('fonts').put(rec));
+    } catch (e) {
+      /* 못 남기면 이번 창에서만 쓴다 */
+    }
+  }
+
+  /* 브라우저가 이 사이트에 쓰고 있는 저장 용량(MB). 모르면 null */
+  async function usageMB() {
+    try {
+      const e = await navigator.storage.estimate();
+      return Math.round(e.usage / 1048576);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  window.AAStore = {
+    loadAll,
+    putBatch,
+    getText,
+    readText,
+    delPost,
+    clearPosts,
+    getFont,
+    putFont,
+    usageMB,
+    isPersistent: () => dbOK
+  };
+})();

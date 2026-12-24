@@ -1,0 +1,7 @@
+# 정렬(prettier)은 js 코드만
+/*
+!/js
+!/test
+!/tools
+!/sw.js
+/test/ui/shots/

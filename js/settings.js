@@ -1,0 +1,203 @@
+/* 설정 창 — 보기(화면 · 종이 · 줄 간격) · 글꼴 · 폴더별 줄 정리 · 백업(서가 배치와 읽은 기록) */
+(function () {
+  'use strict';
+  const { $, esc, LS, toast, download } = AAUtil;
+  const { state } = AAState;
+  const S = state.settings;
+
+  const FIX_OPTIONS = [
+    ['off', '끔'],
+    ['auto', '자동'],
+    ['on', '항상']
+  ];
+  /* 백업에 담는 저장 값(글 본문은 담지 않는다 — 폴더를 다시 불러오면 된다) */
+  const BACKUP_KEYS = ['settings', 'layout', 'read', 'pos', 'repairOverride', 'widthJoin', 'foldClosed', 'serOpen'];
+  let userFontName = '';
+
+  /* 이 기기에 그 글꼴이 깔려 있는지: 기본 글꼴만 썼을 때와 폭이 달라지는지로 안다 */
+  function hasFont(name) {
+    const ctx = document.createElement('canvas').getContext('2d');
+    const probe = 'あいうＡＢｱｲabcIl1|가나다　 ＿￣';
+    return ['monospace', 'serif'].some(base => {
+      ctx.font = '40px ' + base;
+      const plain = ctx.measureText(probe).width;
+      ctx.font = `40px "${name}", ${base}`;
+      return ctx.measureText(probe).width !== plain;
+    });
+  }
+
+  function options(list, selected) {
+    return list.map(([value, label]) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`).join('');
+  }
+
+  function fillFontSelects() {
+    const fonts = AAView.FONTS.filter(f => f.key !== 'user' || userFontName).map(f => [f.key, f.label]);
+    if (S.font === 'user' && !userFontName) S.font = 'auto';
+    $('#fontSel').innerHTML = options(fonts, S.font);
+    $('#hangulSel').innerHTML = options(
+      AAView.HANGUL.map(f => [f.key, f.label]),
+      S.hangul
+    );
+    const local = hasFont('MS PGothic') || hasFont('ＭＳ Ｐゴシック');
+    $('#fontStat').textContent = local
+      ? '이 기기에는 MS PGothic 이 있어요. 「자동」 이면 그 글꼴로 보여요.'
+      : '이 기기에는 MS PGothic 이 없어서 내장 글꼴로 보여요. 글자 폭이 같아서 PC 와 같은 배치예요.';
+    $('#userFontName').textContent = userFontName;
+  }
+
+  /* 폴더마다 줄 정리 방식과 조각 잇기 기본값 */
+  function fillFolderFix() {
+    const rows = AAShelf.getLayout().folders.map(
+      f =>
+        `<div class="fix-row" data-f="${esc(f.id)}"><span class="nm">${esc(f.name)}</span><select data-fix aria-label="${esc(f.name)} 줄 정리">${options(FIX_OPTIONS, f.fix || 'off')}</select><label class="chk"><input type="checkbox" data-join${f.join ? ' checked' : ''}> 조각 잇기</label></div>`
+    );
+    $('#folderFix').innerHTML = rows.join('');
+  }
+
+  /* 고르는 단추 줄(.seg[data-setting])에 지금 값을 표시한다 */
+  function fillSegments() {
+    document.querySelectorAll('.seg[data-setting] button').forEach(btn => {
+      const key = btn.parentElement.dataset.setting;
+      btn.setAttribute('aria-pressed', String(String(S[key]) === btn.dataset.v));
+    });
+  }
+
+  function fill() {
+    fillSegments();
+    fillFontSelects();
+    fillFolderFix();
+    $('#repairSel').value = S.repair;
+    showUsage();
+  }
+
+  async function showUsage() {
+    const mb = await AAStore.usageMB();
+    const count = state.posts.length.toLocaleString();
+    $('#storeNote').textContent = mb == null ? `글 ${count}편` : `글 ${count}편 · 이 브라우저에 저장된 양 약 ${mb.toLocaleString()}MB`;
+  }
+
+  /* 폴더(또는 「그 밖의 글」)의 줄 정리 방식을 바꾸면, 화마다 눌러 둔 것은 지워서 새 방식이 그대로 보이게 한다 */
+  function clearOverrides(folder) {
+    for (const id of Object.keys(state.repairOverride)) {
+      const p = AAState.find(id);
+      const own = p ? AAShelf.folderOf(AAShelf.seriesKey(p)) : null;
+      if (!p || own === folder) delete state.repairOverride[id];
+    }
+    AAState.saveOverrides();
+  }
+
+  function afterFixChange(folder) {
+    clearOverrides(folder);
+    AAList.render();
+    AAList.markActive();
+    AAReader.refresh();
+  }
+
+  function onFolderFix(e) {
+    const row = e.target.closest('.fix-row');
+    const folder = row && AAShelf.folderById(row.dataset.f);
+    if (!folder) return;
+    folder.fix = row.querySelector('[data-fix]').value;
+    folder.join = row.querySelector('[data-join]').checked;
+    AAShelf.save();
+    afterFixChange(folder);
+  }
+
+  function setView(key, value) {
+    S[key] = value;
+    AAState.saveSettings();
+    AAView.apply();
+  }
+
+  function onSegment(e) {
+    const btn = e.target.closest('.seg[data-setting] button');
+    if (!btn) return;
+    const seg = btn.parentElement;
+    setView(seg.dataset.setting, 'number' in seg.dataset ? Number(btn.dataset.v) : btn.dataset.v);
+    fillSegments();
+  }
+
+  async function useFont(rec) {
+    try {
+      const face = new FontFace('AAUserFont', rec.data);
+      await face.load();
+      document.fonts.add(face);
+      userFontName = rec.label;
+      return true;
+    } catch (e) {
+      toast('이 폰트 파일은 읽을 수 없어요. .ttf, .otf, .woff 파일인지 확인해 주세요.');
+      return false;
+    }
+  }
+
+  async function onUserFont(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const rec = { name: 'user', label: file.name, data: await file.arrayBuffer() };
+    if (!(await useFont(rec))) return;
+    await AAStore.putFont(rec);
+    setView('font', 'user');
+    fillFontSelects();
+    toast(file.name + ' 폰트로 보여 드려요');
+  }
+
+  /* 전에 불러온 폰트 파일을 다시 싣는다(시작할 때) */
+  async function restoreFont() {
+    const rec = await AAStore.getFont();
+    if (rec && rec.data) await useFont(rec);
+  }
+
+  function exportBackup() {
+    const data = { app: 'aa-viewer', v: 1, at: new Date().toISOString() };
+    BACKUP_KEYS.forEach(key => {
+      data[key] = LS.get(key, null);
+    });
+    download(JSON.stringify(data), `AA열람기_백업_${data.at.slice(0, 10)}.json`);
+    toast('백업을 내려받았어요. 다른 기기에서는 글을 먼저 불러온 뒤 「백업 불러오기」 로 넣어 주세요.');
+  }
+
+  async function importBackup(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    let data = null;
+    try {
+      data = JSON.parse(await file.text());
+    } catch (err) {
+      data = null;
+    }
+    if (!data || data.app !== 'aa-viewer') {
+      toast('AA 열람기 백업 파일이 아니에요.');
+      return;
+    }
+    BACKUP_KEYS.filter(key => data[key] != null).forEach(key => LS.set(key, data[key]));
+    location.reload();
+  }
+
+  function open() {
+    AAMenu.closeAll();
+    fill();
+    AAMenu.showModal('#settings', true);
+  }
+
+  function bind() {
+    $('#settings').addEventListener('click', onSegment);
+    $('#fontSel').onchange = e => setView('font', e.target.value);
+    $('#hangulSel').onchange = e => setView('hangul', e.target.value);
+    $('#repairSel').onchange = e => {
+      S.repair = e.target.value;
+      AAState.saveSettings();
+      afterFixChange(null);
+    };
+    $('#folderFix').addEventListener('change', onFolderFix);
+    $('#userFontBtn').onclick = () => $('#userFontIn').click();
+    $('#userFontIn').onchange = onUserFont;
+    $('#backupOut').onclick = exportBackup;
+    $('#backupInBtn').onclick = () => $('#backupIn').click();
+    $('#backupIn').onchange = importBackup;
+    $('#openSettings').onclick = open;
+  }
+
+  window.AASettings = { bind, restoreFont };
+})();

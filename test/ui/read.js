@@ -1,0 +1,131 @@
+/* 불러오기 → 서가 첫 화면 → 읽기(줄이 안 꺾임 · 폭 맞춤 · 줄 정리 · 읽음 · 화 끝 카드) → 검색 → 정리 → 설정. node test/ui/read.js (+ m = 모바일) */
+const H = require('./h');
+
+(async () => {
+  const mobile = process.argv[2] === 'm';
+  const t = await H.start(mobile);
+  const p = t.page;
+  const tag = mobile ? 'm_' : 'd_';
+  const out = {};
+  const text = sel => p.$eval(sel, e => e.textContent);
+  const title = re => p.waitForFunction(src => new RegExp(src).test(document.querySelector('#pTitle').textContent), re);
+  const openList = async () => {
+    const closed = await p.evaluate(() => !document.querySelector('#shell').classList.contains('open'));
+    if (mobile && closed) await p.click('#mList');
+  };
+  const more = async item => {
+    await p.click(mobile ? '#mMore' : '#moreBtn');
+    await p.click(`#moreMenu [data-more="${item}"]`);
+  };
+
+  /* 처음: 예시 글이 서가 카드로 보인다 */
+  out.sampleCards = await p.$$eval('#home .card', l => l.length);
+  await t.shot(tag + 'first');
+
+  await H.loadShelf(p);
+  await p.waitForSelector('#home .shelf');
+  out.shelves = await p.$$eval('#home .shelf h2', l => l.map(e => e.firstChild.textContent));
+  out.cards = await p.$$eval('#home .card-name', l => l.map(e => e.textContent));
+  await t.shot(tag + 'home');
+
+  /* 카드를 누르면 그 작품의 첫 화가 열린다 */
+  await p.click('#home .card >> nth=0');
+  await p.waitForSelector('.blk pre');
+  out.opened = [await text('#pSeries'), await text('#pTitle'), await text('#pIndex')];
+
+  /* 넓은 화(12화): 줄이 꺾이지 않고(줄 수 × 줄 높이 = pre 높이), 화면 폭에 맞게 줄어든다 */
+  await openList();
+  await p.click('#list button[data-id] >> text=제12화');
+  await title('제12화');
+  out.wrap = await p.evaluate(() => {
+    const pre = document.querySelector('.blk pre');
+    const lines = pre.textContent.split('\n').length;
+    return { lines, height: pre.offsetHeight / (parseFloat(getComputedStyle(pre).lineHeight) * lines) };
+  });
+  out.scale = await text('#scaleVal');
+  out.overflow = await p.evaluate(() => document.querySelector('#main').scrollWidth > document.querySelector('#main').clientWidth);
+  out.font = await p.evaluate(() => [...document.fonts].some(f => f.family.includes('Saitamaar') && f.status === 'loaded'));
+  await t.shot(tag + 'read');
+
+  /* 폭 맞춤 세 가지 */
+  out.fit = [];
+  for (const mode of ['block', 'off', 'all']) {
+    await p.click(`#fitSeg [data-fit="${mode}"]`);
+    await p.waitForTimeout(120);
+    out.fit.push(await p.$eval('#wrap', e => e.className));
+  }
+
+  /* 화 끝 카드로 이전 글에 갔다가 다음 글로 → 읽음 표시와 진행 */
+  await p.click('#endCard .end-prev');
+  await title('제11화');
+  await p.click(mobile ? '.mnav [data-step="1"]' : '.rtools [data-step="1"]');
+  await title('제12화');
+  out.read = await p.$$eval('#list button.read .t', l => l.map(e => e.textContent));
+  out.seriesProgress = await p.$eval('#list li.ser .cnt', e => e.textContent);
+  await p.evaluate(() => document.querySelector('#main').scrollTo(0, 99999));
+  await t.shot(tag + 'end');
+
+  /* 줄이 잘린 화(2화): 오레마스 폴더는 자동으로 줄 정리. 메뉴에서 끄고 켠다 */
+  await openList();
+  await p.click('#list button[data-id] >> text=제2화');
+  await title('제2화');
+  await p.waitForSelector('#notice:not([hidden])');
+  out.notice = (await text('#notice')).slice(0, 30);
+  out.fixedLines = await p.$eval('#wrap', e => e.textContent.split('\n').length);
+  await more('repair');
+  out.rawLines = await p.$eval('#wrap', e => e.textContent.split('\n').length);
+  await p.click(mobile ? '#mMore' : '#moreBtn');
+  await t.shot(tag + 'menu');
+  await p.click('#moreMenu [data-more="repair"]');
+
+  /* 제목 검색 → 본문 검색 */
+  await openList();
+  await p.fill('#q', '찾을말7');
+  await p.waitForSelector('#list li.deep');
+  await p.click('#list li.deep button');
+  await p.waitForSelector('#list li.grp');
+  out.deep = await p.$$eval('#list li.ep', l => l.map(e => e.textContent.slice(0, 30)));
+  await t.shot(tag + 'search');
+  await p.fill('#q', '');
+  await p.waitForSelector('#list li.fold');
+
+  /* 정리: 새 폴더 만들고 이름 붙이고, 미분류의 시리즈를 손잡이로 끌어 넣기 */
+  await p.click('#editBtn');
+  await p.click('[data-act="newf"]');
+  await p.fill('#list input.ren', '내 폴더');
+  await p.keyboard.press('Enter');
+  const grip = await p.locator('#list li.ser[data-s="다른 이야기"] .handle').boundingBox();
+  const target = await p.locator('#list li.fold:has-text("내 폴더") .row-btn').boundingBox();
+  await p.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(target.x + 60, target.y + target.height / 2, { steps: 6 });
+  await p.mouse.up();
+  out.dragged = await p.$eval('#list li.ser[data-s="다른 이야기"]', e => e.dataset.pf !== '__loose');
+  out.folders = await p.$$eval('#list li.fold .nm', l => l.map(e => e.textContent));
+  await t.shot(tag + 'edit');
+  await p.click('#editBtn');
+  if (mobile) await p.click('#scrim', { position: { x: 380, y: 400 } });
+
+  /* 설정: 폴더별 줄 정리 줄, 어둡게 */
+  await p.click('#openSettings');
+  out.fixRows = await p.$$eval('#folderFix .fix-row', l =>
+    l.map(e => e.querySelector('.nm').textContent + ':' + e.querySelector('select').value + ':' + e.querySelector('input').checked)
+  );
+  await t.shot(tag + 'settings');
+  await p.click('.seg[data-setting="theme"] [data-v="dark"]');
+  out.theme = await p.evaluate(() => document.documentElement.dataset.theme);
+  await p.keyboard.press('Escape');
+  await t.shot(tag + 'dark');
+
+  /* 서가로 돌아가면 「이어 읽기」 가 보이고, 다시 열면 읽던 글이 그대로 */
+  await p.click('#goHome');
+  out.hero = await text('#home .hero-title');
+  await t.shot(tag + 'home_dark');
+  await p.reload();
+  await p.waitForSelector('.blk pre');
+  out.afterReload = [await text('#pTitle'), await text('#count')];
+
+  console.log(JSON.stringify(out, null, 1));
+  console.log('errors', JSON.stringify(t.errors));
+  await t.stop();
+})();

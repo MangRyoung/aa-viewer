@@ -1,0 +1,81 @@
+/* 열람기가 같이 쓰는 값 — 설정 · 불러온 글 목록 · 지금 보는 글 · 화별로 남기는 기록(읽음 · 읽던 자리 · 줄 정리 켬/끔) */
+(function () {
+  'use strict';
+  const { LS } = AAUtil;
+
+  const DEFAULTS = {
+    font: 'auto',
+    hangul: 'auto',
+    size: 16,
+    lh: 2,
+    fitMode: '',
+    paper: 'theme',
+    theme: 'auto',
+    sort: 'orig',
+    repair: 'off'
+  };
+  const FIT_MODES = ['all', 'block', 'off'];
+  const SORTS = ['orig', 'title', 'added'];
+  const POS_MAX = 1500;
+
+  const settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
+  const narrow = window.matchMedia('(max-width:760px)');
+  /* 처음에는 폰이면 블록별 맞춤(그림마다 줄임), 넓은 화면이면 전체 폭 맞춤 */
+  if (!FIT_MODES.includes(settings.fitMode)) settings.fitMode = narrow.matches ? 'block' : 'all';
+  if (!SORTS.includes(settings.sort)) settings.sort = 'orig';
+
+  const state = {
+    settings,
+    posts: [],
+    current: null,
+    query: '',
+    /* 화별로 누른 줄 정리 · 조각 잇기(폴더 설정보다 앞선다) */
+    repairOverride: LS.get('repairOverride', {}),
+    joinOverride: LS.get('widthJoin', {}),
+    read: LS.get('read', {}),
+    pos: LS.get('pos', {})
+  };
+
+  function saveSettings() {
+    LS.set('settings', settings);
+  }
+
+  function find(id) {
+    return state.posts.find(p => p.id === id);
+  }
+
+  function setRead(id, on) {
+    if (!!state.read[id] === on) return false;
+    if (on) state.read[id] = 1;
+    else delete state.read[id];
+    LS.set('read', state.read);
+    return true;
+  }
+
+  /* 화마다 읽던 자리. 너무 쌓이면 오래된 것부터 버린다 */
+  function setPos(id, top) {
+    delete state.pos[id];
+    state.pos[id] = top;
+    const keys = Object.keys(state.pos);
+    if (keys.length > POS_MAX) delete state.pos[keys[0]];
+    LS.set('pos', state.pos);
+  }
+
+  function saveOverrides() {
+    LS.set('repairOverride', state.repairOverride);
+    LS.set('widthJoin', state.joinOverride);
+  }
+
+  /* 지운 글의 기록은 같이 지운다(ids 를 안 주면 전부) */
+  function forget(ids) {
+    for (const key of ['repairOverride', 'joinOverride', 'read', 'pos']) {
+      if (!ids) state[key] = {};
+      else ids.forEach(id => delete state[key][id]);
+    }
+    saveOverrides();
+    LS.set('read', state.read);
+    LS.set('pos', state.pos);
+  }
+
+  window.AAState = { state, DEFAULTS, saveSettings, find, setRead, setPos, saveOverrides, forget, narrow };
+})();
