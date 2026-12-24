@@ -94,9 +94,9 @@ button:disabled{cursor:default;opacity:.4}
 .bar{display:block;height:4px;border-radius:999px;background:var(--line);overflow:hidden}
 .bar>span{display:block;height:100%;border-radius:999px;background:var(--accent)}
 #list .cnt .bar{width:28px}
-#list li.ep button{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto;align-items:center;column-gap:6px;width:100%;min-height:30px;padding:4px 8px 4px 26px}
-#list li.ep button:hover{background:var(--hover)}
-#list li.ep button.on{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent),0 1px 2px rgba(0,0,0,.06);font-weight:600}
+#list li.ep button[data-id]{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto;align-items:center;column-gap:6px;width:100%;min-height:30px;padding:4px 8px 4px 26px}
+#list li.ep button[data-id]:hover{background:var(--hover)}
+#list li.ep button[data-id].on{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent),0 1px 2px rgba(0,0,0,.06);font-weight:600}
 #list .dot{display:grid;place-items:center;width:16px;height:16px;color:var(--accent)}
 #list .dot:empty::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--faint);opacity:.6}
 #list .dot .icon{width:13px;height:13px;stroke-width:2.4}

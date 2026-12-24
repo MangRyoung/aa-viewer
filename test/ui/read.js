@@ -114,6 +114,13 @@ const H = require('./h');
   await p.click('#moveMenu button:has-text("미분류")');
   out.movedBack = await p.$eval(row('다른 이야기'), e => e.dataset.pf);
   await p.click(row('포켓몬 마스터 1기') + ' .row-btn');
+  out.epRow = await p.$eval('#list li.ep', li => ({
+    title: li.querySelector('.t').offsetWidth > 40,
+    trash: li.querySelector('.mini').offsetWidth < 40,
+    oneLine: li.offsetHeight < 44,
+    fits: document.querySelector('#list').scrollWidth <= document.querySelector('#list').clientWidth
+  }));
+  await t.shot(tag + 'edit_eps');
   const before = await p.$$eval('#list li.ep', l => l.length);
   await p.click('#list li.ep [data-act="delp"] >> nth=0');
   await p.click('#list li.ep [data-act="delp"] >> nth=0');
