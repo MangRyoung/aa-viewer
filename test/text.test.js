@@ -9,6 +9,15 @@ assert.strictEqual(eps.length, 2);
 assert.deepStrictEqual([eps[0].title, eps[0].url, eps[0].text], ['제1화', 'https://example.com/1', '가나다']);
 assert.strictEqual(eps[1].text, '라마바');
 assert.strictEqual(T.splitEpisodes('머리말 없는 글'), null);
+/* 주소를 모르는 보관본 */
+const noUrl = T.splitEpisodes(`${HEAD}\n비열몬 1화\n원문: 모름\n${HEAD}\n\n가\n\n${HEAD}\n비열몬 13~15화\n원문: 모름\n${HEAD}\n나\n`);
+assert.deepStrictEqual(
+  noUrl.map(e => [e.title, e.url, e.text]),
+  [
+    ['비열몬 1화', '', '가'],
+    ['비열몬 13~15화', '', '나']
+  ]
+);
 
 assert.strictEqual(T.normalize('a\r\nb\rc\u200b\ufeff'), 'a\nb\nc');
 assert.strictEqual(T.trimBlank('\n \n　\n글 \n\n'), '글 ');

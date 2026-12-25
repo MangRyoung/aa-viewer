@@ -39,7 +39,7 @@ function episode(title, n, body) {
   return `${HEAD}\n${title}\n원문: https://example.com/post/${n}\n${HEAD}\n\n${body}\n\n`;
 }
 
-/* 오레마스(줄이 잘린 보관본) 12화와 장이 바뀌는 자리의 10화 · 포케마스 1기 3화와 그 외전 2편 · 규칙에 안 맞는 글 1편 */
+/* 오레마스(줄이 잘린 보관본) 12화와 장이 바뀌는 자리의 10화 · 포케마스 1기 3화와 그 외전 2편 · 주소를 모르는 비열몬 2화 · 규칙에 안 맞는 글 1편 */
 function makeShelf() {
   fs.rmSync(SHELF, { recursive: true, force: true });
   fs.mkdirSync(SHELF, { recursive: true });
@@ -71,6 +71,8 @@ function makeShelf() {
     path.join(SHELF, '포켓몬 마스터 1기_외전및기타_001-002편.txt'),
     episode('외전 하나', 201, picture(12, 6)) + episode('외전 둘', 202, picture(12, 6))
   );
+  const noUrl = [1, 2].map(i => episode(`비열몬 ${i}화`, 400 + i, picture(16, 8)).replace(/원문: .*/, '원문: 모름')).join('');
+  fs.writeFileSync(path.join(SHELF, '비열몬_001-002화.txt'), noUrl);
   fs.writeFileSync(path.join(SHELF, '다른 이야기.txt'), picture(10, 5));
   return SHELF;
 }

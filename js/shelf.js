@@ -21,8 +21,11 @@
       rank: [/1\s*[~～-]\s*\d+\s*기/, /1\s*기/, /2\s*기/, /3\s*기/, /4\s*기/, /\d+\s*기/, /막간|배틀\s*타워/, /DX/i, /EX/i, /술래잡기/, /킬링/],
       fix: 'off',
       join: false
-    }
+    },
+    { name: '비열몬', test: /비열몬/, rank: [], fix: 'off', join: false }
   ];
+  /* known 을 적기 전(12-25)에 채운 서가가 이미 만들어 본 폴더 */
+  const FIRST_RULES = ['오레마스', '포케마스'];
   const EPISODE_RANGE = /[_\s-]*\d+\s*[-~]\s*\d+\s*(화|편)?$/;
 
   let layout = loadLayout();
@@ -33,13 +36,15 @@
 
   function loadLayout() {
     const saved = LS.get('layout', null);
-    const base = { folders: [], loose: [], names: {}, seeded: false };
-    if (!saved || !Array.isArray(saved.folders)) return base;
-    return withChapters(Object.assign(base, saved));
+    if (!saved || !Array.isArray(saved.folders)) return { folders: [], loose: [], names: {}, known: [] };
+    return upgrade(saved);
   }
 
-  /* 장을 나누기 전(12-25)의 배치 · 묶음도 받는다 */
-  function withChapters(next) {
+  /* 저장된 배치 · 묶음의 배치를 지금 모양으로: 빠진 칸을 채우고, 장을 나누기 전(12-25)의 것이면 장으로 펼친다 */
+  function upgrade(saved) {
+    const next = Object.assign({ folders: [], loose: [], names: {} }, saved);
+    if (!next.known) next.known = next.seeded === false ? [] : FIRST_RULES.slice();
+    delete next.seeded;
     const placed = new Set([...next.loose, ...next.folders.flatMap(f => f.series)]);
     next.folders.forEach(f => {
       f.series = AAChapters.expand(f.series, placed);
@@ -135,17 +140,24 @@
     return found;
   }
 
-  /* 새 시리즈를 규칙대로 폴더에 꽂는다. 규칙 폴더는 서가를 처음 채울 때만 만든다 — 그 뒤에 읽는 사람이 지운 폴더를 되살리지 않으려고 */
+  /* 규칙의 폴더. 없으면 한 번만 만들어 준다(known 에 적음) — 읽는 사람이 지우거나 이름을 바꾼 폴더를 되살리지 않으려고 */
+  function ruleFolder(rule) {
+    const folder = layout.folders.find(f => f.name === rule.name);
+    if (folder || layout.known.includes(rule.name)) return folder;
+    layout.known.push(rule.name);
+    return addFolder(rule.name, rule);
+  }
+
+  /* 새 시리즈를 규칙대로 폴더에 꽂는다 */
   function ensureLayout() {
     const fresh = unplacedSeries();
-    const hasReal = state.posts.some(p => !p.sample);
-    const mayCreate = !layout.seeded && hasReal;
-    if (!fresh.size && !mayCreate) return;
+    if (!fresh.size) return;
+    const matches = [...fresh].map(([key, info]) => ({ key, match: info ? ruleOf(key, info.source, info.titles) : null }));
+    /* 새 폴더는 규칙 표의 차례대로 생긴다 */
+    RULES.filter(r => matches.some(m => m.match && m.match.rule === r)).forEach(ruleFolder);
     const ranked = new Map();
-    for (const [key, info] of fresh) {
-      const match = info ? ruleOf(key, info.source, info.titles) : null;
-      let folder = match && layout.folders.find(f => f.name === match.rule.name);
-      if (match && !folder && mayCreate) folder = addFolder(match.rule.name, match.rule);
+    for (const { key, match } of matches) {
+      const folder = match && ruleFolder(match.rule);
       if (!folder) {
         layout.loose.push(key);
         continue;
@@ -157,17 +169,7 @@
       list.sort((a, b) => a.rank - b.rank || coll.compare(a.key, b.key));
       folder.series.push(...list.map(x => x.key));
     }
-    if (mayCreate) {
-      RULES.filter(r => !layout.folders.some(f => f.name === r.name)).forEach(r => addFolder(r.name, r));
-      layout.folders.sort((a, b) => ruleIndex(a.name) - ruleIndex(b.name));
-      layout.seeded = true;
-    }
     LS.set('layout', layout);
-  }
-
-  function ruleIndex(name) {
-    const i = RULES.findIndex(r => r.name === name);
-    return i < 0 ? RULES.length : i;
   }
 
   /* {folders: [{folder, series: [{key, eps}]}], loose: [{key, eps}]} — 화는 파일 안의 차례대로 */
@@ -329,7 +331,7 @@
   }
 
   function replaceLayout(next) {
-    layout = withChapters(Object.assign({ folders: [], loose: [], names: {}, seeded: true }, next));
+    layout = upgrade(next);
     save();
   }
 

@@ -27,14 +27,15 @@
   }
 
   /* 「====…/제목/원문: 주소/====…」 머리말이 TXT 하나를 화별로 가른다.
-   * 12-25: 포케마스 보관본은 「원문:」 없이 주소만 적혀 있어 10화 묶음이 한 편으로 들어갔다 → 주소만 있어도 머리말로 본다 */
-  const EPISODE_HEAD = /^={20,}[ \t]*\n(.+)\n(?:원문:[ \t]*)?(https?:\/\/\S+)[ \t]*\n={20,}[ \t]*$/gm;
+   * 12-25: 포케마스 보관본은 「원문:」 없이 주소만 적혀 있어 10화 묶음이 한 편으로 들어갔다 → 주소만 있어도 머리말로 본다.
+   * 주소를 모르는 보관본(비열몬)은 「원문: 모름」 */
+  const EPISODE_HEAD = /^={20,}[ \t]*\n(.+)\n(?:(?:원문:[ \t]*)?(https?:\/\/\S+)|원문:[ \t]*모름)[ \t]*\n={20,}[ \t]*$/gm;
   function splitEpisodes(text) {
     const heads = [...text.matchAll(EPISODE_HEAD)];
     if (!heads.length) return null;
     return heads.map((m, i) => {
       const end = i + 1 < heads.length ? heads[i + 1].index : text.length;
-      return { title: m[1].trim(), url: m[2], text: trimBlank(text.slice(m.index + m[0].length, end)) };
+      return { title: m[1].trim(), url: m[2] || '', text: trimBlank(text.slice(m.index + m[0].length, end)) };
     });
   }
 
