@@ -16,11 +16,16 @@
       { from: 996, name: '8장 이겨라! 무한한 것은 무지개의 천륜!' }
     ]
   };
+  /* 파일 이름과 다르게 보여 줄 작품: 비열몬 1기는 2~4기보다 먼저 「비열몬」 으로 들어왔다 */
+  const RENAMED = { 비열몬: '비열몬 1기' };
   const TITLE_NUMBER = /^\s*(?:그|제)?\s*(\d+)/;
   const SOURCE_NUMBER = /(\d+)\s*[-~]\s*\d+\s*(?:화|편)?(?:\.[^.]+)?$/;
 
   const keyOf = (work, at) => `${work} ${at + 1}장`;
-  const NAMES = new Map(Object.entries(WORKS).flatMap(([work, list]) => list.map((c, at) => [keyOf(work, at), c.name])));
+  const NAMES = new Map([
+    ...Object.entries(RENAMED),
+    ...Object.entries(WORKS).flatMap(([work, list]) => list.map((c, at) => [keyOf(work, at), c.name]))
+  ]);
 
   /* 몇 화인지: 제목에서 작품 이름을 뗀 뒤의 첫 수, 없으면 파일 이름의 화 범위 첫 수 */
   function numberOf(work, title, source) {

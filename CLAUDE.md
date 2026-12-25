@@ -20,7 +20,7 @@
 | `js/menu.js` `AAMenu` | 뜨는 메뉴와 가운데 창 열고 닫기(폰에서는 아래에서 올라온다) |
 | `js/home.js` `AAHome` | 서가 첫 화면 — 이어 읽기 · 폴더별 작품 카드 · 빈 서가 안내 |
 | `js/text.js` `AAText` | 화 나누기 · 줄 정리 · 블록 나누기 · 조각 잇기(화면을 안 써서 node 로 시험) |
-| `js/chapters.js` `AAChapters` | 긴 작품을 이야기의 장으로 나누는 표 `WORKS`(장이 시작하는 화 · 장 제목)와 판정. 12-25 망령 「내용적으로 나눠둬」 |
+| `js/chapters.js` `AAChapters` | 긴 작품을 이야기의 장으로 나누는 표 `WORKS`(장이 시작하는 화 · 장 제목)와 판정 · 다르게 보여 줄 작품 이름 `RENAMED`. 12-25 망령 「내용적으로 나눠둬」 |
 | `js/state.js` `AAState` | 설정 · 글 목록 · 화별 기록(읽음 · 읽던 자리 · 줄 정리 켬/끔) |
 | `js/store.js` `AAStore` | IndexedDB(목록 `meta` · 본문 `text` · 내 폰트 `fonts`) |
 | `js/import.js` `AAImport` | 파일 · 붙여넣기 → 제목 · 본문 · 출처 |

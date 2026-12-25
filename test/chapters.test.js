@@ -20,6 +20,7 @@ assert.strictEqual(of('번호 없는 글', 'a/이게 내 포켓몬 마스터님_
 assert.strictEqual(of('번호 없는 글', 'a/이게 내 포켓몬 마스터님.txt'), WORK);
 assert.strictEqual(C.split('다른 작품', { title: '다른 작품 30화', source: '' }), '다른 작품');
 assert.ok(C.nameOf(`${WORK} 5장`).startsWith('5장 '));
+assert.strictEqual(C.nameOf('비열몬'), '비열몬 1기');
 
 /* 옛 배치의 통짜 작품 자리에 장들이 들어가고, 이미 다른 곳에 옮긴 장은 다시 넣지 않는다 */
 const wide = C.expand(['가', WORK, '나'], new Set());
