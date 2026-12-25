@@ -62,6 +62,12 @@
     return `<button class="card-side" data-id="${esc(target.id)}"><span>외전 · 기타</span><small>${count}</small>${AAIcon.svg('right')}</button>`;
   }
 
+  /* 카드 표지의 글자: 장 · 기로 나뉜 작품은 그 차례, 아니면 이름 첫 글자(같은 글자가 줄줄이 겹치지 않게) */
+  function coverMark(key, name) {
+    const order = /(\d+)장$/.exec(key) || /(\d+)기$/.exec(name);
+    return order ? order[1] : [...name.replace(/^[\s[(「『]+/, '')][0] || '?';
+  }
+
   function seriesCard({ main, side }, lastId) {
     const total = main.eps.length;
     const done = readCount(main.eps);
@@ -71,7 +77,7 @@
     const next = fresh || done === total ? '' : `<span class="next">${esc(AAShelf.shortTitle(target.title))}</span>`;
     const state = done === total ? ' done' : done ? ' going' : '';
     const name = AAShelf.seriesName(main.key);
-    const mark = done === total ? AAIcon.svg('check') : esc([...name.replace(/^[\s[(「『]+/, '')][0] || '?');
+    const mark = done === total ? AAIcon.svg('check') : esc(coverMark(main.key, name));
     return `<div class="card${state}">
       <button class="card-main" data-id="${esc(target.id)}">
         <span class="card-cover" aria-hidden="true">${mark}</span>
