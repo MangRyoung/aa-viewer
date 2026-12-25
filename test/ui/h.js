@@ -39,7 +39,7 @@ function episode(title, n, body) {
   return `${HEAD}\n${title}\n원문: https://example.com/post/${n}\n${HEAD}\n\n${body}\n\n`;
 }
 
-/* 오레마스(줄이 잘린 보관본) 12화와 장이 바뀌는 자리의 10화 · 포케마스 1기 3화와 그 외전 2편 · 주소를 모르는 비열몬 2화와 2기 · 3기 부록 한 편씩 · 규칙에 안 맞는 글 1편 */
+/* 오레마스(줄이 잘린 보관본) 12화와 장이 바뀌는 자리의 10화 · 포케마스 1기 3화와 그 외전 2편 · 주소를 모르는 비열몬 2화와 2기 · 3기 부록 한 편씩 · 오타마스 3편 · 규칙에 안 맞는 글 1편 */
 function makeShelf() {
   fs.rmSync(SHELF, { recursive: true, force: true });
   fs.mkdirSync(SHELF, { recursive: true });
@@ -75,6 +75,8 @@ function makeShelf() {
   fs.writeFileSync(path.join(SHELF, '비열몬_001-002화.txt'), noUrl);
   fs.writeFileSync(path.join(SHELF, '비열몬 2기_023-023화.txt'), episode('비열몬 2기 23화', 403, picture(16, 8)));
   fs.writeFileSync(path.join(SHELF, '비열몬 3기 부록.txt'), episode('비열몬 3기 부록 크리스마스', 404, picture(16, 8)));
+  const ota = ['165화', '166~167화', '1184~1185화 【VS 3기 졸업생】'].map((name, i) => episode(`오타마스 ${name}`, 500 + i, picture(16, 8))).join('');
+  fs.writeFileSync(path.join(SHELF, '오타마스_0165-1185화.txt'), ota);
   fs.writeFileSync(path.join(SHELF, '다른 이야기.txt'), picture(10, 5));
   return SHELF;
 }

@@ -21,6 +21,11 @@ assert.strictEqual(of('번호 없는 글', 'a/이게 내 포켓몬 마스터님.
 assert.strictEqual(C.split('다른 작품', { title: '다른 작품 30화', source: '' }), '다른 작품');
 assert.ok(C.nameOf(`${WORK} 5장`).startsWith('5장 '));
 assert.strictEqual(C.nameOf('비열몬'), '비열몬 1기');
+/* 오타마스: 묶인 화는 첫 화로 정한다 */
+const ota = title => C.nameOf(C.split('오타마스', { title, source: 'a/오타마스_0161-0170화.txt' }));
+assert.strictEqual(ota('오타마스 165화'), '1학년 1학기');
+assert.strictEqual(ota('오타마스 166~167화'), '1학년 여름방학');
+assert.strictEqual(ota('오타마스 1154~1156화 【쿠로와 함께】'), '최강 학부 결정전');
 
 /* 옛 배치의 통짜 작품 자리에 장들이 들어가고, 이미 다른 곳에 옮긴 장은 다시 넣지 않는다 */
 const wide = C.expand(['가', WORK, '나'], new Set());
