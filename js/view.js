@@ -135,6 +135,48 @@
     fit();
   }
 
+  /* 덩이마다 그 앞까지의 줄 수(블록 사이의 빈 줄도 센다)와 전체 줄 수. 맞춤 방식이 달라도 같은 줄은 같은 수가 된다 */
+  function lineStarts() {
+    let at = 0;
+    const starts = segs.map(seg => {
+      const from = at + seg.gap;
+      at = from + seg.n;
+      return from;
+    });
+    return { starts, total: Math.max(1, at) };
+  }
+
+  /* 지금 화면 맨 위에 걸린 줄이 본문의 어디쯤인지(0 = 처음, 1 = 끝) */
+  function spot() {
+    const top = $('#main').getBoundingClientRect().top;
+    const at = segs.findIndex(seg => seg.el.getBoundingClientRect().bottom > top);
+    if (at < 0) return segs.length ? 1 : 0;
+    const box = segs[at].el.getBoundingClientRect();
+    if (at === 0 && box.top >= top) return 0;
+    const { starts, total } = lineStarts();
+    const inside = Math.max(0, (top - box.top) / box.height);
+    return (starts[at] + inside * segs[at].n) / total;
+  }
+
+  /* 적어 둔 자리로. 숫자는 12-28 전에 px 로 적은 것 */
+  function goTo(place) {
+    const main = $('#main');
+    if (!place || !place.s || !segs.length) {
+      main.scrollTop = typeof place === 'number' ? place : 0;
+      return;
+    }
+    const { starts, total } = lineStarts();
+    const line = place.s * total;
+    const at = Math.max(
+      0,
+      starts.findLastIndex(from => from <= line)
+    );
+    main.scrollTop = 0;
+    const box = segs[at].el.getBoundingClientRect();
+    const inside = Math.min(1, (line - starts[at]) / segs[at].n);
+    main.scrollTop = box.top + inside * box.height - main.getBoundingClientRect().top;
+  }
+
   function placeholder(msg) {
     segs = [];
     const el = document.createElement('div');
@@ -250,6 +292,8 @@
     HANGUL,
     apply,
     paint,
+    spot,
+    goTo,
     placeholder,
     fit,
     refitIfResized,

@@ -130,11 +130,13 @@
     const eps = all.flatMap(s => s.eps);
     const done = readCount(eps);
     const pct = eps.length ? Math.floor((done / eps.length) * 100) : 0;
+    const who = AASync.who();
     const stat = (value, label) => `<span class="stat"><b>${value}</b><small>${label}</small></span>`;
     return `<div class="summary">
       <pre class="summary-art" aria-hidden="true">${MASCOT}</pre>
       <div class="stats">${stat(all.length.toLocaleString(), '작품')}${stat(eps.length.toLocaleString(), '화')}${stat(done.toLocaleString(), '읽은 화')}</div>
       <div class="summary-bar">${bar(done, eps.length)}<small>${pct}%</small></div>
+      <button class="summary-sync" data-open="sync">${AAIcon.svg(who ? 'check' : 'devices')}${who ? `${esc(who)} 계정으로 이어 읽는 중` : '다른 기기와 이어 읽기'}</button>
     </div>`;
   }
 

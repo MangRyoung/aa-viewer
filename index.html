@@ -139,6 +139,20 @@
           <option value="off">끔</option><option value="auto">자동</option><option value="on">항상</option></select><span></span></div>
       </section>
       <section>
+        <h3 id="syncHead">기기끼리 이어 읽기</h3>
+        <p class="note">웹툴 계정으로 로그인하면 읽은 화와 읽던 자리가 PC · 폰에서 이어져요. 글은 올라가지 않고 기록만 오가요.</p>
+        <form id="syncOff">
+          <div class="row start"><button class="btn primary" type="button" id="syncBorrow" hidden></button></div>
+          <div class="set"><label for="syncId">아이디</label><input id="syncId" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="웹툴에서 쓰는 아이디"></div>
+          <div class="set"><label for="syncPw">비밀번호</label><input id="syncPw" type="password" autocomplete="current-password"></div>
+          <div class="row start"><button class="btn primary" id="syncGo">로그인</button></div>
+        </form>
+        <div id="syncOn" hidden>
+          <p class="note"><b id="syncName"></b> 계정으로 이어져 있어요. <span id="syncState" role="status"></span></p>
+          <div class="row start"><button class="btn" id="syncNow">지금 맞추기</button><button class="btn" id="syncOut">로그아웃</button></div>
+        </div>
+      </section>
+      <section>
         <h3 id="remoteHead">깃허브 보관함</h3>
         <p class="note">서가를 깃허브 저장소에 암호로 잠가 두고 여러 기기에서 봐요. 연결하면 서가가 바로 뜨고, 글은 펼칠 때 받아요.</p>
         <form id="remoteOff" autocomplete="off">
@@ -226,6 +240,7 @@
 <script src="js/settings.js?v=202612251716"></script>
 <script src="js/pack.js?v=202612251716"></script>
 <script src="js/remote.js?v=202612251716"></script>
+<script src="js/sync.js?v=202612251716"></script>
 <script src="js/library.js?v=202612251716"></script>
 <script src="js/app.js?v=202612251716"></script>
 </body>

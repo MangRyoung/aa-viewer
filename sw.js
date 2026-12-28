@@ -29,6 +29,7 @@ const SHELL = [
   'js/shelf.js',
   'js/state.js',
   'js/store.js',
+  'js/sync.js',
   'js/text.js',
   'js/chapters.js',
   'js/util.js',

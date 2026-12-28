@@ -44,21 +44,51 @@
     return state.posts.find(p => p.id === id);
   }
 
+  /* 기록이 바뀌면 알려 줄 곳(js/sync.js). (종류, 글 id, 값, 때) */
+  let changed = () => {};
+
+  function saveRecords() {
+    LS.set('read', state.read);
+    LS.set('pos', state.pos);
+  }
+
   function setRead(id, on) {
     if (!!state.read[id] === on) return false;
     if (on) state.read[id] = 1;
     else delete state.read[id];
     LS.set('read', state.read);
+    changed('read', id, on, Date.now());
     return true;
   }
 
-  /* 화마다 읽던 자리. 너무 쌓이면 오래된 것부터 버린다 */
-  function setPos(id, top) {
+  /* 마지막에 읽던 글과 그때 */
+  function setLast(id, at) {
+    LS.set('last', id);
+    LS.set('lastAt', at);
+  }
+
+  /* 다른 글로 넘어갔을 때만 때를 새로 적는다(보던 글을 다시 연 것뿐이면 다른 기기에서 읽던 글을 밀어내지 않게) */
+  function opened(id) {
+    if (LS.get('last', null) === id) return;
+    const at = Date.now();
+    setLast(id, at);
+    changed('pos', id, null, at);
+  }
+
+  /* 화마다 읽던 자리 {s: 0(처음)~1(끝), at: 때}. 12-28: 폰과 PC 는 화면 높이가 달라서 px 대신 비율로 적는다(옛 기록은 px 숫자 그대로 읽는다).
+   * 저장된 자리로 되돌아간 것뿐이면 새로 적지 않는다. 너무 쌓이면 오래된 것부터 버린다 */
+  function setPos(id, s) {
+    const old = state.pos[id];
+    const post = find(id);
+    if (old && Math.abs(old.s - s) * ((post && post.lines) || 1) < 1) return;
+    const at = Date.now();
     delete state.pos[id];
-    state.pos[id] = top;
+    state.pos[id] = { s, at };
     const keys = Object.keys(state.pos);
     if (keys.length > POS_MAX) delete state.pos[keys[0]];
     LS.set('pos', state.pos);
+    setLast(id, at);
+    changed('pos', id, s, at);
   }
 
   function saveOverrides() {
@@ -81,9 +111,24 @@
       else ids.forEach(id => delete state[key][id]);
     }
     saveOverrides();
-    LS.set('read', state.read);
-    LS.set('pos', state.pos);
+    saveRecords();
+    changed('gone');
   }
 
-  window.AAState = { state, DEFAULTS, saveSettings, find, setRead, setPos, saveOverrides, setGone, isGone: id => gone.has(id), forget, narrow };
+  window.AAState = {
+    state,
+    DEFAULTS,
+    saveSettings,
+    saveRecords,
+    find,
+    setRead,
+    opened,
+    setPos,
+    saveOverrides,
+    setGone,
+    isGone: id => gone.has(id),
+    forget,
+    narrow,
+    watch: fn => (changed = fn)
+  };
 })();

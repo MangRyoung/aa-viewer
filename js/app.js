@@ -113,11 +113,12 @@
     });
   }
 
-  /* 불러오기 단추는 메뉴와 빈 서가에 여럿 있다: data-open = folder · files · remote · pack · paste */
+  /* 불러오기 단추는 메뉴와 빈 서가에 여럿 있다: data-open = folder · files · remote · sync · pack · paste */
   const OPENERS = {
     folder: () => $('#dirIn').click(),
     files: () => $('#fileIn').click(),
-    remote: () => AASettings.openRemote(),
+    remote: () => AASettings.openAt('#remoteHead'),
+    sync: () => AASettings.openAt('#syncHead'),
     pack: () => $('#packIn').click(),
     paste: () => openPaste('', '')
   };
@@ -310,6 +311,7 @@
     if (!AAStore.isPersistent()) toast('이 브라우저에서는 저장이 막혀 있어서, 불러온 글은 창을 닫으면 사라져요.');
     registerOffline();
     AALibrary.syncRemote();
+    AASync.start();
   }
 
   boot();

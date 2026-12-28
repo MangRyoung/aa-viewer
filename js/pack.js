@@ -4,7 +4,6 @@
  * 한 편씩 잘라 읽고 쓰므로 1,000편이 넘어도 폰의 메모리를 넘기지 않는다 */
 (function () {
   'use strict';
-  const { LS } = AAUtil;
   const { state } = AAState;
 
   const MAGIC = 'AAPACK1\n';
@@ -149,9 +148,9 @@
     RECORD_KEYS.forEach(key => {
       state[key] = Object.assign({}, head[key], state[key]);
     });
-    LS.set('read', state.read);
-    LS.set('pos', state.pos);
+    AAState.saveRecords();
     AAState.saveOverrides();
+    AASync.noteAll();
   }
 
   window.AAPack = { build, headOf, open, readPosts, readBodies, applyRecords, gunzip, isPack: file => EXT.test(file.name) };

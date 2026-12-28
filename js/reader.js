@@ -127,6 +127,12 @@
     setChecked('#readBtn', read);
   }
 
+  /* 다른 기기에서 읽음이 바뀌었을 때 지금 글의 표시를 맞춘다 */
+  function refreshRead() {
+    const p = AAState.find(state.current);
+    if (p) showReadMark(p);
+  }
+
   function neighbours(id) {
     const list = AAShelf.order();
     const i = list.findIndex(x => x.id === id);
@@ -166,7 +172,7 @@
     const p = AAState.find(id);
     if (!p) return;
     state.current = id;
-    AAUtil.LS.set('last', id);
+    AAState.opened(id);
     const seq = ++openSeq;
     $('#app').dataset.view = 'read';
     $('#home').hidden = true;
@@ -186,7 +192,7 @@
       return;
     }
     renderBody(p);
-    $('#main').scrollTop = keepScroll ? state.pos[id] || 0 : 0;
+    AAView.goTo(keepScroll ? state.pos[id] : 0);
     showProgress();
     markReadIfAtEnd();
   }
@@ -223,7 +229,7 @@
 
   function onScroll() {
     if (!state.current || !curText) return;
-    AAState.setPos(state.current, $('#main').scrollTop);
+    AAState.setPos(state.current, AAView.spot());
     markReadIfAtEnd();
   }
 
@@ -313,5 +319,20 @@
     });
   }
 
-  window.AAReader = { open, close, step, refresh, repairOn, toggleRead, toggleRepair, toggleJoin, copy, remove, openSource, onScroll, showProgress };
+  window.AAReader = {
+    open,
+    close,
+    step,
+    refresh,
+    refreshRead,
+    repairOn,
+    toggleRead,
+    toggleRepair,
+    toggleJoin,
+    copy,
+    remove,
+    openSource,
+    onScroll,
+    showProgress
+  };
 })();

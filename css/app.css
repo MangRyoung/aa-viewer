@@ -139,7 +139,7 @@ main{overflow:auto;min-width:0;position:relative;scroll-behavior:auto}
 .hero-meta{grid-area:meta;font-size:13px;opacity:.85}
 .hero-go{grid-area:go;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18)}
 .hero-go .icon{width:22px;height:22px}
-.summary{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"art stats" "bar bar";gap:10px 14px;align-items:center;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.summary{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"art stats" "bar bar" "sync sync";gap:10px 14px;align-items:center;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
 .summary-art{grid-area:art;margin:0;font-family:var(--aa-font);font-size:12px;line-height:13px;color:var(--muted)}
 .stats{grid-area:stats;display:flex;justify-content:space-around;gap:8px}
 .stat{display:grid;justify-items:center}
@@ -148,6 +148,9 @@ main{overflow:auto;min-width:0;position:relative;scroll-behavior:auto}
 .summary-bar{grid-area:bar;display:flex;align-items:center;gap:10px}
 .summary-bar .bar{flex:1;height:6px}
 .summary-bar small{font-size:12px;font-weight:600;color:var(--accent)}
+.summary-sync{grid-area:sync;justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0;border:0;background:none;font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer}
+.summary-sync .icon{width:15px;height:15px}
+.summary-sync:hover{text-decoration:underline}
 .hero .bar{grid-area:bar;margin-top:10px;height:5px;background:rgba(255,255,255,.22)}
 .hero .bar>span{background:var(--accent-ink)}
 .home-foot{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;padding:18px;border:1.5px dashed var(--line);border-radius:16px;font-size:13px;color:var(--muted);text-align:center}
@@ -275,10 +278,10 @@ h1{font-size:22px;font-weight:700;letter-spacing:-.015em;margin:0;text-wrap:bala
 .modal h2{margin:0;font-size:18px;letter-spacing:-.01em}
 .modal-body{display:grid;gap:22px;padding:4px 22px 24px}
 .modal section{display:grid;gap:10px}
-.modal h3{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.modal h3{margin:0;scroll-margin-top:76px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
 .set{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;font-size:14px}
 .set select,.set input,.fix-row select,.field input,.field textarea{height:34px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:0 9px;min-width:0;width:100%}
-#remoteOff,#remoteOn{display:grid;gap:10px}
+#remoteOff,#remoteOn,#syncOff,#syncOn{display:grid;gap:10px}
 #remoteWriteBox{display:grid;gap:10px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line-soft)}
 #remoteHead{scroll-margin-top:72px}
 #remoteWriteBox[hidden],#remoteOff[hidden],#remoteOn[hidden]{display:none}
@@ -301,8 +304,8 @@ kbd{font-family:var(--display);border:1px solid var(--line);border-bottom-width:
 #drop div{display:flex;align-items:center;gap:12px;border:2px dashed var(--accent);border-radius:18px;padding:36px 44px;font-size:20px;font-weight:700;color:var(--accent);background:var(--surface)}
 #drop .icon{width:28px;height:28px}
 #toast,#progress{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:95;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;box-shadow:var(--shadow);font-size:13.5px}
-#toast{display:flex;gap:12px;align-items:center;padding:10px 16px}
-#toast button{color:inherit;text-decoration:underline;font-weight:700}
+#toast{width:max-content;display:flex;gap:12px;align-items:center;padding:10px 16px}
+#toast button{color:inherit;text-decoration:underline;font-weight:700;white-space:nowrap;flex:none}
 #progress{width:min(360px,calc(100vw - 32px));padding:12px 16px;display:grid;gap:8px}
 .progress-bar{height:5px;border-radius:999px;background:color-mix(in srgb,var(--bg) 25%,transparent);overflow:hidden}
 #progressFill{height:100%;width:0;border-radius:999px;background:var(--accent-soft);transition:width .2s}

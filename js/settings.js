@@ -92,7 +92,53 @@
     AALibrary.writeRemote($('#writePass').value);
   }
 
+  /* 기기끼리 이어 읽기 칸: 로그인했으면 계정과 상태, 아니면 로그인 칸. 이 브라우저가 웹툴에 로그인돼 있으면 한 번에 잇는 단추 */
+  function fillSync() {
+    const who = AASync.who();
+    const webtool = AASync.webtoolAcct();
+    $('#syncOff').hidden = !!who;
+    $('#syncOn').hidden = !who;
+    $('#syncName').textContent = who;
+    $('#syncState').textContent = AASync.status();
+    $('#syncBorrow').hidden = !webtool;
+    if (webtool) $('#syncBorrow').textContent = `웹툴에 로그인한 ${webtool.uid} 계정으로 잇기`;
+  }
+
+  function afterSync() {
+    fillSync();
+    if (AAHome.isShown()) AAHome.render();
+  }
+
+  async function onLogin(e) {
+    e.preventDefault();
+    const uid = $('#syncId').value.trim();
+    const pw = $('#syncPw').value;
+    if (!uid || !pw) {
+      toast('아이디와 비밀번호를 모두 넣어 주세요.');
+      return;
+    }
+    $('#syncGo').disabled = true;
+    try {
+      const ok = await AASync.login(uid, pw);
+      toast(ok ? '로그인했어요. 읽은 기록이 이 계정의 다른 기기와 이어져요.' : '아이디나 비밀번호가 맞지 않아요.');
+      if (ok) $('#syncPw').value = '';
+    } catch (err) {
+      toast('지금은 로그인하지 못했어요. 인터넷을 확인하고 다시 해 주세요.');
+    }
+    $('#syncGo').disabled = false;
+    afterSync();
+  }
+
+  function bindSync() {
+    AASync.watchStatus(fillSync);
+    $('#syncOff').onsubmit = onLogin;
+    $('#syncBorrow').onclick = () => AASync.borrow().then(afterSync);
+    $('#syncNow').onclick = () => AASync.run();
+    $('#syncOut').onclick = () => AASync.logout().then(afterSync);
+  }
+
   function fill() {
+    fillSync();
     fillRemote();
     fillSegments();
     fillFontSelects();
@@ -203,6 +249,7 @@
       return;
     }
     BACKUP_KEYS.filter(key => data[key] != null).forEach(key => LS.set(key, data[key]));
+    LS.set('syncAll', true);
     location.reload();
   }
 
@@ -212,9 +259,9 @@
     AAMenu.showModal('#settings', true);
   }
 
-  function openRemote() {
+  function openAt(sel) {
     open();
-    $('#remoteHead').scrollIntoView();
+    $(sel).scrollIntoView();
   }
 
   function bind() {
@@ -232,6 +279,7 @@
     $('#backupOut').onclick = exportBackup;
     $('#backupInBtn').onclick = () => $('#backupIn').click();
     $('#backupIn').onchange = importBackup;
+    bindSync();
     $('#remoteOff').onsubmit = onConnect;
     $('#remoteCut').onclick = AALibrary.disconnectRemote;
     $('#remoteAll').onclick = AALibrary.fetchRemote;
@@ -239,5 +287,5 @@
     $('#openSettings').onclick = open;
   }
 
-  window.AASettings = { bind, openRemote, restoreFont };
+  window.AASettings = { bind, openAt, restoreFont };
 })();

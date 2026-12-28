@@ -9,6 +9,7 @@
 - TXT 보관본(「====== / 제목 / 원문: 주소 / ======」 머리말로 화가 갈린 파일. 포케마스 보관본처럼 「원문:」 없이 주소만 있는 것, 비열몬처럼 「원문: 모름」 인 것도 같다)이나 저장한 게시물 HTML 을 불러와, AA 를 한 줄도 꺾지 않고 보여 준다.
 - **글은 이 브라우저(IndexedDB)와, 암호로 잠근 채 망령 님의 저장소 `aa-library` 에만 둔다. 잠그지 않은 글은 어느 저장소 · 공유 DB 에도 올리지 않는다**(남의 작품이다). 시험 글은 `test/ui/h.js` 가 지어낸다.
 - 2026-12-25 망령 「이 쪽 자체에 보관시킬 순 없어?」 「깃허브에 저장시키면 되잖아」 「웹툴 서버면 Supa 용량적인 문제가 있을거 아냐」 → 깃허브 보관함(`js/remote.js`): PC 에서 「보관 폴더에 쓰기」 → Push, 다른 기기는 암호로 연결. 12-25 망령 「열쇠까진 좀 과하다」 → 깃허브 토큰을 안 쓰려고 저장소는 공개, 파일은 모두 AES-GCM 으로 잠근다(`lock` · `unlock`). 목록의 글(`meta.pack`)은 펼칠 때 본문을 받는다(`AAStore.getText`). 지운 글은 `aav:gone` 에 적어 다시 안 꽂는다.
+- 2026-12-28 망령 「로그인 해서 본 작품이나 이어읽기 기록 … 공유 연동 되게」 → `js/sync.js`. 공유 DB 에는 글의 열쇠(해시)와 기록만 간다. 제목 · 본문은 보내지 않는다. 읽던 자리(`aav:pos`)는 폰과 PC 가 같은 줄에서 열리게 px 가 아니라 비율 `{s, at}` 로 적는다(숫자만 있는 것은 옛 px 기록).
 - 글꼴은 저장소에 들어 있다: `fonts/Saitamaar-Regular.woff2`(OFL · MS PGothic 과 글자 폭이 같다). 한글은 구글 글꼴의 나눔고딕코딩(한 자 = 16px, 굴림과 같다). 그래서 폰과 PC 의 배치가 같다. 옛 아티팩트의 「PC 에서 잰 글자 폭 표 + canvas 로 한 글자씩 그리기」 는 없앴다(12-25: 그 표 4,452자 가운데 4,442자가 내장 글꼴과 같은 폭).
 - 깃허브 없이 옮길 때는 파일로: 「서가 통째로 묶기」(`.aapack` · 글까지)와 「백업」(배치 · 읽은 기록 · 설정만). 묶음에서 온 글은 `text` 저장소에 `gz` 로 눌러 담겨 있으니 본문은 늘 `AAStore.readText` 로 읽는다.
 
@@ -28,6 +29,7 @@
 | `js/view.js` `AAView` | 글꼴 표 `FONTS` · `HANGUL`, 본문 그리기와 폭 맞춤 |
 | `js/pack.js` `AAPack` | 서가 묶음 `.aapack` 만들고 읽기(글 · 배치 · 읽은 기록을 기기 사이에 옮긴다) |
 | `js/remote.js` `AARemote` | 깃허브 보관함 — 저장소 폴더에 쓰기 · 연결 · 목록 맞추기 · 본문 받기 |
+| `js/sync.js` `AASync` | 기기끼리 이어 읽기 — 웹툴 계정(`om_login`)으로 읽음 · 읽던 자리 · 마지막에 읽던 글을 맞춘다. DB 쪽 짝은 `supabase/aav_sync.sql`(표 `aav_rec` · 함수 `aav_sync`) |
 | `js/search.js` `AASearch` | 본문 검색 |
 | `js/list.js` `AAList` · `js/drag.js` `AADrag` | 왼쪽 목록 · 정리 모드 · 끌어 옮기기 |
 | `js/organize.js` `AAOrganize` | 정리 모드의 옮기기 메뉴 · 작품 / 화 / 미분류 삭제 |
@@ -47,7 +49,7 @@
 1. 바뀐 js 마다 `node --check`
 2. `npx prettier@3.8.1 --check .` · `npx eslint@9 js sw.js`
 3. `node test/text.test.js` → `text.test ok` · `node test/chapters.test.js` → `chapters.test ok`
-4. `node test/ui/read.js` · `node test/ui/read.js m`(모바일) · `node test/ui/pack.js`(서가 묶음) · `node test/ui/remote.js`(깃허브 보관함) — 모두 `errors []`. 그림은 `test/ui/shots/` 에 떨어진다(저장소에는 안 넣는다).
+4. `node test/ui/read.js` · `node test/ui/read.js m`(모바일) · `node test/ui/pack.js`(서가 묶음) · `node test/ui/remote.js`(깃허브 보관함) · `node test/ui/sync.js`(기기끼리 이어 읽기) — 모두 `errors []`. 그림은 `test/ui/shots/` 에 떨어진다(저장소에는 안 넣는다).
 5. `sh tools/bump.sh` 로 판 번호를 올린다(`index.html` 의 `?v=` · meta · `version.json`).
 6. push → 라이브(mangryoung.github.io/aa-viewer)에서 데스크톱 · 모바일 둘 다 확인(콘솔 오류 없음 · 고친 화면을 실제로 열어 봄).
 
