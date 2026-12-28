@@ -32,6 +32,8 @@
   let fontCSS = '';
   let measureCtx = null;
   let lastAvail = -1;
+  /* 12-29 망령 「딱 이정도 사이즈가 좋아」: 보내 준 화면에서 잰 배율. 폰의 그림별 맞춤은 그림도 글도 이 크기로 두고, 넘치는 그림만 더 줄인다 */
+  const PHONE_SCALE = 0.555;
   /* 두 손가락으로 벌린 배율(1 = 폭에 딱 맞음). 새로 그리거나 맞춤을 바꾸면 1 로 돌아온다 */
   const ZOOM_MAX = 5;
   let zoom = 1;
@@ -230,11 +232,13 @@
     return boxes;
   }
 
-  /* 덩이 하나의 배율과 왼쪽에서 걷어 낼 폭. 화면보다 넓은 그림은 왼쪽의 빈칸부터 걷고, 그래도 넓으면 줄인다. 글은 줄이지 않는다 */
-  function placeOf(seg, mode, avail, box) {
-    if (mode === 'off' || avail <= 0 || seg.kind === 'talk' || seg.el.classList.contains('zoomed') || box.w <= avail) return { s: 1, cut: 0 };
-    const cut = mode === 'block' ? Math.min(box.lead, box.w - avail) : 0;
-    return { s: Math.min(1, avail / (box.w - cut)), cut };
+  /* 덩이 하나의 배율과 왼쪽에서 걷어 낼 폭. 기준 배율(base)로도 화면보다 넓은 그림은 왼쪽의 빈칸부터 걷고, 그래도 넓으면 줄인다 */
+  function placeOf(seg, mode, avail, box, base) {
+    if (mode === 'off' || avail <= 0 || seg.el.classList.contains('zoomed')) return { s: 1, cut: 0 };
+    const room = avail / base;
+    if (seg.kind === 'talk' || box.w <= room) return { s: base, cut: 0 };
+    const cut = mode === 'block' ? Math.min(box.lead, box.w - room) : 0;
+    return { s: Math.min(base, avail / (box.w - cut)), cut };
   }
 
   /* 글 앞의 빈칸을 줄이는 비율: 이 화의 그림들이 보통 쓰는 폭(넓은 쪽에서 10% 자리)이 화면에 맞게 줄어드는 만큼 */
@@ -243,10 +247,16 @@
     return Math.min(1, avail / widths[Math.floor(widths.length * 0.9)]);
   }
 
-  /* 글 조각은 화면 폭에서 꺾이므로 높이를 미리 정하지 않는다. 확대도 글자를 키워 꺾인 자리 그대로 커지게 한다 */
-  function placeTalk(seg, avail) {
-    seg.el.firstChild.style.width = avail + 'px';
-    seg.el.firstChild.style.zoom = zoom;
+  /* 글 조각은 화면 폭에서 꺾이므로 높이를 그려 보고 잰다. 폭을 모두 정한 뒤 한꺼번에 재야 느려지지 않는다 */
+  function measureTalk(room) {
+    const talks = segs.filter(seg => seg.kind === 'talk');
+    for (const seg of talks) seg.el.firstChild.style.width = room + 'px';
+    for (const seg of talks) seg.h = seg.el.firstChild.offsetHeight;
+  }
+
+  function placeTalk(seg, avail, s) {
+    seg.el.firstChild.style.transform = s === 1 ? '' : `scale(${s})`;
+    seg.el.style.height = Math.ceil(seg.h * s) + 'px';
     seg.el.style.width = zoom > 1 ? Math.ceil(avail * zoom) + 'px' : '';
   }
 
@@ -274,13 +284,18 @@
     const lh = lineHeight();
     const boxes = groupBoxes();
     const natural = Math.max(...[...boxes.values()].map(box => box.w));
-    wrap.style.setProperty('--indent', indentScale(boxes, avail));
+    const base = mode === 'block' && AAState.narrow.matches ? PHONE_SCALE : 1;
+    /* 두 손가락으로 벌리는 동안에는 꺾인 자리가 그대로라 다시 재지 않는다 */
+    if (zoom === 1) {
+      wrap.style.setProperty('--indent', indentScale(boxes, avail / base));
+      measureTalk(avail / base);
+    }
     let minScale = 1;
     let prevScale = 1;
     for (const seg of segs) {
-      const place = placeOf(seg, mode, avail, boxes.get(seg.grp));
+      const place = placeOf(seg, mode, avail, boxes.get(seg.grp), base);
       const s = place.s * zoom;
-      if (seg.kind === 'talk') placeTalk(seg, avail);
+      if (seg.kind === 'talk') placeTalk(seg, avail, s);
       else placeArt(seg, mode, avail, s, place.cut);
       /* 블록 사이의 빈 줄도 둘레 그림만큼 줄인다 */
       seg.el.style.marginTop = seg.gap ? Math.round(seg.gap * lh * Math.max(s, prevScale)) + 'px' : '';

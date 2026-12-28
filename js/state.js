@@ -9,19 +9,20 @@
     size: 16,
     lh: 2,
     fitMode: 'all',
-    fitPhone: 'block',
+    phoneFit: 'block',
     paper: 'theme',
     theme: 'auto',
     sort: 'orig',
     repair: 'off'
   };
+  /* phoneFit 은 12-29 02:46 판에서 fitPhone 이었다. 그 판의 큰 대사가 싫어 「전체 폭」으로 바꾼 폰에도 고친 기본이 걸리게 이름을 바꿨다 */
   const FIT_MODES = ['all', 'block', 'off'];
   const SORTS = ['orig', 'title', 'added'];
   const POS_MAX = 1500;
 
   const settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
   const narrow = window.matchMedia('(max-width:760px)');
-  for (const key of ['fitMode', 'fitPhone']) if (!FIT_MODES.includes(settings[key])) settings[key] = DEFAULTS[key];
+  for (const key of ['fitMode', 'phoneFit']) if (!FIT_MODES.includes(settings[key])) settings[key] = DEFAULTS[key];
   if (!SORTS.includes(settings.sort)) settings.sort = 'orig';
 
   const state = {
@@ -41,7 +42,7 @@
   }
 
   /* 폭 맞춤은 폰과 넓은 화면이 따로 기억한다. 12-29: PC 에서 고른 「전체 폭」이 백업을 타고 폰에도 걸리면 글이 너무 작아진다 */
-  const fitKey = () => (narrow.matches ? 'fitPhone' : 'fitMode');
+  const fitKey = () => (narrow.matches ? 'phoneFit' : 'fitMode');
 
   function setFit(mode) {
     settings[fitKey()] = mode;

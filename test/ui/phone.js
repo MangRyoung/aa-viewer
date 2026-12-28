@@ -58,7 +58,7 @@ async function pinch(cdp, x, y, times) {
   /* 처음 여는 폰은 「그림별」. PC 에서 고른 맞춤과 따로 기억하고, 글은 줄이지 않고 화면 안에서 꺾인다 */
   out.fit = await p.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('aav:settings') || '{}');
-    return { first: AAState.DEFAULTS.fitPhone, phone: saved.fitPhone, pc: saved.fitMode };
+    return { first: AAState.DEFAULTS.phoneFit, phone: saved.phoneFit, pc: saved.fitMode };
   });
   const long = '【설명】　' + '아주 긴 설명글 '.repeat(20).trim();
   out.talk = await p.evaluate(text => {
@@ -68,11 +68,16 @@ async function pinch(cdp, x, y, times) {
     const art = document.querySelector('.blk.art');
     const wrap = document.querySelector('#wrap').clientWidth;
     return {
-      wraps: talk.clientHeight > 40,
-      inside: talk.offsetWidth <= wrap,
+      wraps: talk.clientHeight > 30,
+      inside: talk.getBoundingClientRect().width <= wrap + 1,
       artFills: Math.round((art.firstChild.getBoundingClientRect().width / wrap) * 100)
     };
   }, long);
+  /* 그림과 글이 같은 배율로 나온다(넘치지 않는 것끼리) */
+  out.sameScale = await p.evaluate(() => {
+    AAView.paint('／￣＼\n\n【가나다】　안녕하세요');
+    return [...document.querySelectorAll('.blk')].map(blk => blk.firstChild.style.transform);
+  });
   await t.shot('m_phone_talk');
   await p.evaluate(() => AAView.setFitMode('all'));
   await p.evaluate(() => AAReader.refresh());
