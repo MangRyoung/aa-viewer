@@ -234,6 +234,7 @@
     };
     $('#zenBtn').onclick = toggleZen;
     $('#wrap').addEventListener('click', onBodyClick);
+    AAPinch.bind();
     watchScroll();
     new ResizeObserver(() => requestAnimationFrame(AAView.refitIfResized)).observe($('#sheet'));
   }

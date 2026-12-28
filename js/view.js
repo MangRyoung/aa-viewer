@@ -32,6 +32,9 @@
   let fontCSS = '';
   let measureCtx = null;
   let lastAvail = -1;
+  /* 두 손가락으로 벌린 배율(1 = 폭에 딱 맞음). 새로 그리거나 맞춤을 바꾸면 1 로 돌아온다 */
+  const ZOOM_MAX = 5;
+  let zoom = 1;
   let painted = { text: '', mode: '' };
 
   function byKey(list, key) {
@@ -130,6 +133,7 @@
       }
     });
     remeasure();
+    zoom = 1;
     $('#wrap').replaceChildren(frag);
     painted = { text, mode: S.fitMode };
     fit();
@@ -195,7 +199,7 @@
   function fit() {
     const wrap = $('#wrap');
     const mode = S.fitMode;
-    wrap.className = 'mode-' + mode;
+    wrap.className = 'mode-' + mode + (zoom > 1 ? ' wide' : '');
     if (!segs.length) {
       $('#scaleVal').hidden = true;
       return;
@@ -212,16 +216,16 @@
     let minScale = 1;
     let prevScale = 1;
     for (const seg of segs) {
-      const s = scaleOf(seg, mode, avail, natural, groupW);
+      const s = scaleOf(seg, mode, avail, natural, groupW) * zoom;
       const zoomed = seg.el.classList.contains('zoomed');
       const h = Math.ceil(seg.n * lh * s) + (zoomed ? 18 : 0);
-      seg.el.firstChild.style.transform = s < 1 ? `scale(${s})` : '';
+      seg.el.firstChild.style.transform = s === 1 ? '' : `scale(${s})`;
       seg.el.style.height = h + 'px';
       seg.el.style.containIntrinsicSize = `auto ${h}px`;
-      seg.el.style.width = mode === 'off' ? Math.max(seg.w, avail) + 'px' : '';
+      seg.el.style.width = mode === 'off' || zoom > 1 ? Math.max(Math.ceil(seg.w * s), avail) + 'px' : '';
       /* 블록 사이의 빈 줄도 둘레 그림만큼 줄인다 */
       seg.el.style.marginTop = seg.gap ? Math.round(seg.gap * lh * Math.max(s, prevScale)) + 'px' : '';
-      seg.el.classList.toggle('scaled', s < 1);
+      seg.el.classList.toggle('scaled', s < zoom);
       minScale = Math.min(minScale, s);
       prevScale = s;
     }
@@ -229,12 +233,32 @@
   }
 
   function showScale(mode, minScale, natural) {
-    const shrunk = minScale < 1;
-    $('#scaleVal').textContent = shrunk ? (mode === 'block' ? '최소 ' : '') + Math.round(minScale * 100) + '%' : '';
-    $('#scaleVal').hidden = !shrunk;
+    const shrunk = minScale < zoom;
+    const chip = $('#scaleVal');
+    if (zoom > 1) chip.textContent = `확대 ${zoom.toFixed(1)}배`;
+    else chip.textContent = shrunk ? (mode === 'block' ? '최소 ' : '') + Math.round(minScale * 100) + '%' : '';
+    chip.hidden = !chip.textContent;
+    chip.disabled = zoom === 1;
     $('#hint').hidden = !(mode === 'block' && shrunk);
     const widthEl = $('#statW');
     if (widthEl) widthEl.textContent = '최대 폭 약 ' + natural.toLocaleString() + 'px';
+  }
+
+  /* 본문만 키우고 줄인다. (x, y) 화면 자리에 있던 그림이 그 자리에 그대로 있게 밀어 준다 */
+  function setZoom(next, x, y) {
+    const main = $('#main');
+    const wrap = $('#wrap');
+    const seg = segs.find(one => one.el.getBoundingClientRect().bottom > y) || segs.at(-1);
+    if (!seg) return;
+    const before = seg.el.getBoundingClientRect();
+    const inside = (y - before.top) / before.height;
+    const left = wrap.getBoundingClientRect().left;
+    const across = (wrap.scrollLeft + x - left) / zoom;
+    zoom = Math.min(ZOOM_MAX, Math.max(1, next));
+    fit();
+    const after = seg.el.getBoundingClientRect();
+    main.scrollTop += after.top + inside * after.height - y;
+    wrap.scrollLeft = across * zoom - (x - left);
   }
 
   /* 화면 폭이 정말 바뀌었을 때만 다시 맞춘다(우리가 준 높이 때문에 다시 불리지 않게) */
@@ -271,6 +295,7 @@
   /* 맞춤 방식을 바꾼다(mode 를 안 주면 다음 것으로). 그림별 ↔ 다른 방식은 덩이 나누기가 달라서 다시 그린다 */
   function setFitMode(mode) {
     S.fitMode = mode || FIT_NEXT[S.fitMode];
+    zoom = 1;
     AAState.saveSettings();
     apply();
     if (painted.mode !== S.fitMode && (painted.mode === 'block' || S.fitMode === 'block')) paint(painted.text);
@@ -298,6 +323,8 @@
     fit,
     refitIfResized,
     toggleZoom,
+    setZoom,
+    zoom: () => zoom,
     setFitMode,
     ruler,
     watchFonts,

@@ -27,6 +27,7 @@
 | `js/import.js` `AAImport` | 파일 · 붙여넣기 → 제목 · 본문 · 출처 |
 | `js/shelf.js` `AAShelf` | 폴더 → 시리즈 → 화, 새 시리즈를 꽂는 규칙 표 `RULES`(규칙마다 폴더를 한 번만 만들어 준다 — 배치의 `known`) |
 | `js/view.js` `AAView` | 글꼴 표 `FONTS` · `HANGUL`, 본문 그리기와 폭 맞춤 |
+| `js/pinch.js` `AAPinch` | 두 손가락 확대 — 본문만(`AAView.setZoom`). 브라우저 확대는 꺼 둔다 |
 | `js/pack.js` `AAPack` | 서가 묶음 `.aapack` 만들고 읽기(글 · 배치 · 읽은 기록을 기기 사이에 옮긴다) |
 | `js/remote.js` `AARemote` | 깃허브 보관함 — 저장소 폴더에 쓰기 · 연결 · 목록 맞추기 · 본문 받기 |
 | `js/sync.js` `AASync` | 기기끼리 이어 읽기 — 웹툴 계정(`om_login`)으로 읽음 · 읽던 자리 · 마지막에 읽던 글을 맞춘다. DB 쪽 짝은 `supabase/aav_sync.sql`(표 `aav_rec` · 함수 `aav_sync`) |
@@ -49,7 +50,7 @@
 1. 바뀐 js 마다 `node --check`
 2. `npx prettier@3.8.1 --check .` · `npx eslint@9 js sw.js`
 3. `node test/text.test.js` → `text.test ok` · `node test/chapters.test.js` → `chapters.test ok`
-4. `node test/ui/read.js` · `node test/ui/read.js m`(모바일) · `node test/ui/pack.js`(서가 묶음) · `node test/ui/remote.js`(깃허브 보관함) · `node test/ui/sync.js`(기기끼리 이어 읽기) — 모두 `errors []`. 그림은 `test/ui/shots/` 에 떨어진다(저장소에는 안 넣는다).
+4. `node test/ui/read.js` · `node test/ui/read.js m`(모바일) · `node test/ui/pack.js`(서가 묶음) · `node test/ui/remote.js`(깃허브 보관함) · `node test/ui/sync.js`(기기끼리 이어 읽기) · `node test/ui/phone.js`(폰 너비 · 두 손가락 확대) — 모두 `errors []`. 그림은 `test/ui/shots/` 에 떨어진다(저장소에는 안 넣는다).
 5. `sh tools/bump.sh` 로 판 번호를 올린다(`index.html` 의 `?v=` · meta · `version.json`).
 6. push → 라이브(mangryoung.github.io/aa-viewer)에서 데스크톱 · 모바일 둘 다 확인(콘솔 오류 없음 · 고친 화면을 실제로 열어 봄).
 
