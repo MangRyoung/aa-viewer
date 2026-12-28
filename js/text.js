@@ -115,6 +115,72 @@
     return out;
   }
 
+  /* 게시물 머리줄: 「2846 ： 이름 ： 2014/05/22(木) 00:16:50.07 ID:…」 */
+  const POST_HEAD = /^\s*\d+\s*(?:[:：]|名前).*\d{4}\/\d{2}\/\d{2}/;
+  /* 선 · 면을 그리는 글자가 있으면 한글이 많아도 표나 말풍선의 한 줄이다 */
+  const DRAWN = /[\u2500-\u259f│┃￣＿＼／|∥]/;
+  /* 글 사이가 크게 벌어진 줄은 칸을 맞춘 표일 수 있다. 뒤의 글이 길면 「이름 … 설명」 이라 꺾어도 된다 */
+  const COLUMN_GAP = /\S[ \u3000\u00a0]{4,}(\S.*)$/;
+
+  /* 「자진：리아(방+1)@2～3」 · 「◆Tカウント「2」」 처럼 한글이 적어도 글자와 숫자로 된 짧은 메모 */
+  const WORDS = /[\uac00-\ud7a3\u3041-\u30ff\w\uff10-\uff5a◆●■▼◇→↓＞@＠+＋()（）：:「」『』/~～.%\s\u3000]/g;
+  function isNote(t) {
+    const words = (t.match(WORDS) || []).length / t.length;
+    return words >= 0.8 && /[\uac00-\ud7a3].*[\uac00-\ud7a3]|^[◆●■▼◇][\w\uff10-\uff5a]/.test(t);
+  }
+
+  /* 대사 · 설명 줄. 이 줄은 좁은 화면에서 꺾어도 그림이 깨지지 않는다 */
+  function isTalk(line) {
+    const t = line.trim();
+    if (t.length < 2 || DRAWN.test(t) || !(hangulRatio(t) >= 0.4 || isNote(t))) return false;
+    const column = t.match(COLUMN_GAP);
+    return !column || column[1].length > 24;
+  }
+
+  /* 가로줄 하나로만 된 줄(━━━━ · ━─━─) */
+  const RULE = /^\s*([^\s\uac00-\ud7a3]{1,2})\1{9,}\S?\s*$/;
+
+  function kindOf(line) {
+    if (POST_HEAD.test(line)) return 'head';
+    if (RULE.test(line)) return 'rule';
+    return isTalk(line) ? 'talk' : 'art';
+  }
+
+  /* 블록 하나를 머리줄 · 그림 · 글 · 가로줄로 가른다. 글은 그림의 위아래에 붙은 것만 떼고, 그림 사이에 낀 줄은 그림에 둔다.
+   * 그림에 닿은 가로줄은 그 그림의 바닥이나 테두리다 */
+  function cutBlock(lines) {
+    const kinds = lines.map(kindOf);
+    let from = kinds.indexOf('art');
+    let to = kinds.lastIndexOf('art');
+    if (from >= 0) {
+      while (kinds[from - 1] === 'rule') from--;
+      while (kinds[to + 1] === 'rule') to++;
+      kinds.fill('art', from, to + 1);
+    }
+    const out = [];
+    lines.forEach((line, i) => {
+      if (i && kinds[i] === kinds[i - 1]) out.at(-1).lines.push(line);
+      else out.push({ kind: kinds[i], lines: [line] });
+    });
+    return out;
+  }
+
+  /* 12-29 망령 「기본적으로 안맞아서 확대해둔거」: 그림별 맞춤이 그리는 조각. 화에서 가장 긴 줄은 대개 설명글 한 줄이라 그림과 따로 다룬다.
+   * grp 가 같은 조각은 같은 배율로 줄인다 — 빈 줄 하나로만 떨어진 그림은 한 그림일 수 있어 같이 묶는다 */
+  function segments(t) {
+    const out = [];
+    let grp = 0;
+    for (const block of blocks(t)) {
+      cutBlock(block.text.split('\n')).forEach((part, i) => {
+        const gap = i ? 0 : block.gap;
+        const last = out.at(-1);
+        if (!(last && last.kind === 'art' && part.kind === 'art' && gap <= 1)) grp++;
+        out.push({ kind: part.kind, lines: part.lines, gap, grp });
+      });
+    }
+    return out;
+  }
+
   const LEAD_SPACE = /^[ \u3000\u00a0]*/;
   function hangulRatio(s) {
     const t = s.replace(/[ \u3000\u00a0]/g, '');
@@ -198,7 +264,7 @@
     return { text: out.join('\n'), joins };
   }
 
-  const AAText = { hash, normalize, trimBlank, splitEpisodes, softCount, repair, lineCount, blocks, dblRatio, undouble, fix, widthJoin };
+  const AAText = { hash, normalize, trimBlank, splitEpisodes, softCount, repair, lineCount, blocks, segments, dblRatio, undouble, fix, widthJoin };
   if (typeof module !== 'undefined') module.exports = AAText;
   if (typeof window !== 'undefined') window.AAText = AAText;
 })();

@@ -38,6 +38,40 @@ assert.deepStrictEqual(T.blocks('a\nb\n\n\nc'), [
   { text: 'c', gap: 2 }
 ]);
 
+/* 그림별 맞춤의 조각: 머리줄 · 그림(바닥줄까지) · 그 아래 대사. 그림 사이의 글은 그림에 남고, 빈 줄 하나로 떨어진 그림은 같은 묶음이다 */
+const rule = '━'.repeat(30);
+const page = [
+  '2847 ： 이름 ： 2014/05/22(木) 00:17:36.48 ID:a',
+  '／￣＼',
+  '|　안녕하세요　|',
+  '＼＿／',
+  rule,
+  '【야루오】　그럼 즐겁게 하자',
+  '',
+  '',
+  '／￣＼',
+  '',
+  '＼＿／'
+];
+const cut = T.segments(page.join('\n'));
+assert.deepStrictEqual(
+  cut.map(s => [s.kind, s.lines.length, s.gap]),
+  [
+    ['head', 1, 0],
+    ['art', 4, 0],
+    ['talk', 1, 0],
+    ['art', 1, 2],
+    ['art', 1, 1]
+  ]
+);
+assert.strictEqual(cut[3].grp, cut[4].grp);
+assert.notStrictEqual(cut[1].grp, cut[3].grp);
+/* 가로줄 사이의 짧은 메모도 글이고, 칸을 맞춘 표는 꺾지 않는다 */
+const kinds = lines => T.segments(lines.join('\n')).map(s => s.kind);
+assert.deepStrictEqual(kinds([rule, '자진：리아(방+1)@2～3', rule]), ['rule', 'talk', 'rule']);
+assert.deepStrictEqual(kinds(['◆Ｔ카운트「２」']), ['talk']);
+assert.deepStrictEqual(kinds(['이름　　　　　　기술　　　　　　특성']), ['art']);
+
 /* 조각 잇기: 둘레 줄 폭에 맞아떨어지는 짧은 조각만 붙는다(글자 하나 = 16px 로 잰다) */
 const measure = s => s.length * 16;
 const wide = '＿'.repeat(30);

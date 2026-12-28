@@ -79,8 +79,27 @@
     return Math.ceil(w * 1.01) + 2;
   }
 
+  /* 줄 앞의 빈칸. 앞에 점 하나만 찍어 둔 줄(빈칸이 지워지지 않게 하는 버릇)은 점까지 빈칸으로 본다 */
+  const LEAD = /^(?:[.．](?=[ \u3000]{2}))?[ \u3000\u00a0]*/;
+  function leadOf(line) {
+    return context().measureText(line.match(LEAD)[0]).width;
+  }
+
+  /* 조각의 폭과, 그림이 통째로 들여 쓰인 만큼(lead). 글은 줄마다 제 폭을 적어 둔다 */
   function remeasure() {
-    for (const seg of segs) seg.w = widest(seg.lines);
+    for (const seg of segs) {
+      seg.w = widest(seg.lines);
+      if (seg.kind === 'talk') markIndent(seg);
+      else seg.lead = Math.floor(seg.lines.reduce((least, line) => (line.trim() ? Math.min(least, leadOf(line)) : least), seg.w));
+    }
+  }
+
+  function markIndent(seg) {
+    const rows = seg.el.firstChild.children;
+    seg.lines.forEach((line, i) => {
+      rows[i].style.setProperty('--lead', leadOf(line) + 'px');
+      rows[i].style.setProperty('--text', Math.ceil(context().measureText(line.trim()).width) + 1 + 'px');
+    });
   }
 
   /* 조각 잇기가 쓰는 자: 지금 글꼴로 잰 폭을 16px 기준으로. 같은 줄은 한 번만 잰다 */
@@ -116,26 +135,38 @@
     return pre;
   }
 
-  /* 본문을 덩이로 나눠 그린다. 블록별 맞춤일 때는 빈 줄로 갈린 그림마다 따로 줄인다(grp = 원래 블록) */
+  /* 글 조각은 줄마다 따로 담아, 넘치는 줄만 꺾는다. 앞의 빈칸은 자리가 모자라면 줄어든다(css 의 .talk p) */
+  function talkOf(lines) {
+    const box = document.createElement('div');
+    box.className = 'aa talk';
+    for (const line of lines) {
+      const p = document.createElement('p');
+      p.appendChild(preOf(line.trim()));
+      box.appendChild(p);
+    }
+    return box;
+  }
+
+  /* 본문을 덩이로 나눠 그린다. 그림별 맞춤일 때는 그림마다 따로 줄이고 글은 꺾는다(AAText.segments) */
   function paint(text) {
-    const parts = S.fitMode === 'block' ? AAText.blocks(text) : [{ text, gap: 0 }];
+    const mode = AAState.fit();
+    const parts = mode === 'block' ? AAText.segments(text) : [{ kind: 'art', lines: text.split('\n'), gap: 0, grp: 0 }];
     const frag = document.createDocumentFragment();
     segs = [];
-    parts.forEach((part, grp) => {
-      const lines = part.text.split('\n');
+    for (const { kind, lines, gap, grp } of parts) {
       for (let i = 0; i < lines.length; i += CHUNK) {
         const chunk = lines.slice(i, i + CHUNK);
         const el = document.createElement('div');
-        el.className = 'blk';
-        el.appendChild(preOf(chunk.join('\n')));
+        el.className = 'blk ' + kind;
+        el.appendChild(kind === 'talk' ? talkOf(chunk) : preOf(chunk.join('\n')));
         frag.appendChild(el);
-        segs.push({ el, lines: chunk, n: chunk.length, grp, w: 0, gap: i === 0 ? part.gap : 0 });
+        segs.push({ el, kind, lines: chunk, n: chunk.length, grp, w: 0, lead: 0, gap: i === 0 ? gap : 0 });
       }
-    });
+    }
     remeasure();
     zoom = 1;
     $('#wrap').replaceChildren(frag);
-    painted = { text, mode: S.fitMode };
+    painted = { text, mode };
     fit();
   }
 
@@ -189,16 +220,50 @@
     $('#wrap').replaceChildren(el);
   }
 
-  /* 덩이 하나의 배율: 전체 폭 맞춤은 화 전체에서 가장 넓은 폭, 블록별은 그 그림의 폭이 기준 */
-  function scaleOf(seg, mode, avail, natural, groupW) {
-    if (mode === 'off' || avail <= 0 || seg.el.classList.contains('zoomed')) return 1;
-    const base = mode === 'all' ? natural : groupW.get(seg.grp);
-    return base > avail ? avail / base : 1;
+  /* 묶음(grp)마다 가장 넓은 폭과 가장 작은 들여쓰기. 전체 폭 맞춤은 화 전체가 한 묶음이다 */
+  function groupBoxes() {
+    const boxes = new Map();
+    for (const { grp, w, lead } of segs) {
+      const box = boxes.get(grp) || { w: 0, lead: Infinity };
+      boxes.set(grp, { w: Math.max(box.w, w), lead: Math.min(box.lead, lead) });
+    }
+    return boxes;
+  }
+
+  /* 덩이 하나의 배율과 왼쪽에서 걷어 낼 폭. 화면보다 넓은 그림은 왼쪽의 빈칸부터 걷고, 그래도 넓으면 줄인다. 글은 줄이지 않는다 */
+  function placeOf(seg, mode, avail, box) {
+    if (mode === 'off' || avail <= 0 || seg.kind === 'talk' || seg.el.classList.contains('zoomed') || box.w <= avail) return { s: 1, cut: 0 };
+    const cut = mode === 'block' ? Math.min(box.lead, box.w - avail) : 0;
+    return { s: Math.min(1, avail / (box.w - cut)), cut };
+  }
+
+  /* 글 앞의 빈칸을 줄이는 비율: 이 화의 그림들이 보통 쓰는 폭(넓은 쪽에서 10% 자리)이 화면에 맞게 줄어드는 만큼 */
+  function indentScale(boxes, avail) {
+    const widths = [...boxes.values()].map(box => box.w).sort((a, b) => a - b);
+    return Math.min(1, avail / widths[Math.floor(widths.length * 0.9)]);
+  }
+
+  /* 글 조각은 화면 폭에서 꺾이므로 높이를 미리 정하지 않는다. 확대도 글자를 키워 꺾인 자리 그대로 커지게 한다 */
+  function placeTalk(seg, avail) {
+    seg.el.firstChild.style.width = avail + 'px';
+    seg.el.firstChild.style.zoom = zoom;
+    seg.el.style.width = zoom > 1 ? Math.ceil(avail * zoom) + 'px' : '';
+  }
+
+  function placeArt(seg, mode, avail, s, cut) {
+    const lh = lineHeight();
+    const zoomed = seg.el.classList.contains('zoomed');
+    const h = Math.ceil(seg.n * lh * s) + (zoomed ? 18 : 0);
+    seg.el.firstChild.style.transform = s === 1 && !cut ? '' : `scale(${s}) translateX(${-cut}px)`;
+    seg.el.style.height = h + 'px';
+    seg.el.style.containIntrinsicSize = `auto ${h}px`;
+    seg.el.style.width = mode === 'off' || zoom > 1 ? Math.max(Math.ceil((seg.w - cut) * s), avail) + 'px' : '';
+    seg.el.classList.toggle('scaled', s < zoom);
   }
 
   function fit() {
     const wrap = $('#wrap');
-    const mode = S.fitMode;
+    const mode = painted.mode;
     wrap.className = 'mode-' + mode + (zoom > 1 ? ' wide' : '');
     if (!segs.length) {
       $('#scaleVal').hidden = true;
@@ -207,25 +272,18 @@
     const avail = wrap.clientWidth;
     lastAvail = avail;
     const lh = lineHeight();
-    const groupW = new Map();
-    let natural = 0;
-    for (const seg of segs) {
-      groupW.set(seg.grp, Math.max(groupW.get(seg.grp) || 0, seg.w));
-      natural = Math.max(natural, seg.w);
-    }
+    const boxes = groupBoxes();
+    const natural = Math.max(...[...boxes.values()].map(box => box.w));
+    wrap.style.setProperty('--indent', indentScale(boxes, avail));
     let minScale = 1;
     let prevScale = 1;
     for (const seg of segs) {
-      const s = scaleOf(seg, mode, avail, natural, groupW) * zoom;
-      const zoomed = seg.el.classList.contains('zoomed');
-      const h = Math.ceil(seg.n * lh * s) + (zoomed ? 18 : 0);
-      seg.el.firstChild.style.transform = s === 1 ? '' : `scale(${s})`;
-      seg.el.style.height = h + 'px';
-      seg.el.style.containIntrinsicSize = `auto ${h}px`;
-      seg.el.style.width = mode === 'off' || zoom > 1 ? Math.max(Math.ceil(seg.w * s), avail) + 'px' : '';
+      const place = placeOf(seg, mode, avail, boxes.get(seg.grp));
+      const s = place.s * zoom;
+      if (seg.kind === 'talk') placeTalk(seg, avail);
+      else placeArt(seg, mode, avail, s, place.cut);
       /* 블록 사이의 빈 줄도 둘레 그림만큼 줄인다 */
       seg.el.style.marginTop = seg.gap ? Math.round(seg.gap * lh * Math.max(s, prevScale)) + 'px' : '';
-      seg.el.classList.toggle('scaled', s < zoom);
       minScale = Math.min(minScale, s);
       prevScale = s;
     }
@@ -263,12 +321,13 @@
 
   /* 화면 폭이 정말 바뀌었을 때만 다시 맞춘다(우리가 준 높이 때문에 다시 불리지 않게) */
   function refitIfResized() {
-    if ($('#wrap').clientWidth !== lastAvail) fit();
+    if (painted.mode && painted.mode !== AAState.fit()) apply();
+    else if ($('#wrap').clientWidth !== lastAvail) fit();
   }
 
   /* 블록별 맞춤에서 줄어든 그림을 누르면 원래 크기로(옆으로 밀어 봄), 다시 누르면 돌아온다 */
   function toggleZoom(blockEl) {
-    if (S.fitMode !== 'block') return;
+    if (painted.mode !== 'block') return;
     if (!blockEl.classList.contains('zoomed') && !blockEl.classList.contains('scaled')) return;
     blockEl.classList.toggle('zoomed');
     fit();
@@ -285,21 +344,28 @@
     else root.dataset.theme = S.theme;
     PAPERS.forEach(paper => $('#sheet').classList.toggle(paper, S.paper === paper));
     $('#sizeVal').textContent = S.size;
-    document.querySelectorAll('#fitSeg button').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.fit === S.fitMode)));
+    document.querySelectorAll('#fitSeg button').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.fit === AAState.fit())));
     requestAnimationFrame(() => {
+      if (segs.length && painted.mode !== AAState.fit()) {
+        paint(painted.text);
+        return;
+      }
       remeasure();
       fit();
     });
   }
 
-  /* 맞춤 방식을 바꾼다(mode 를 안 주면 다음 것으로). 그림별 ↔ 다른 방식은 덩이 나누기가 달라서 다시 그린다 */
+  /* 맞춤 방식을 바꾼다(mode 를 안 주면 다음 것으로). 그림별은 덩이 나누기가 달라서 다시 그린다. 보던 자리는 그대로 둔다 */
   function setFitMode(mode) {
-    S.fitMode = mode || FIT_NEXT[S.fitMode];
-    zoom = 1;
-    AAState.saveSettings();
+    const next = mode || FIT_NEXT[AAState.fit()];
+    const place = { s: spot() };
+    AAState.setFit(next);
     apply();
-    if (painted.mode !== S.fitMode && (painted.mode === 'block' || S.fitMode === 'block')) paint(painted.text);
-    return FIT_LABEL[S.fitMode];
+    if (segs.length) {
+      paint(painted.text);
+      goTo(place);
+    }
+    return FIT_LABEL[next];
   }
 
   /* 글꼴이 늦게 실리면 폭이 달라지므로 다시 잰다 */

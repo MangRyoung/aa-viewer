@@ -55,6 +55,28 @@ async function pinch(cdp, x, y, times) {
   await p.waitForFunction(() => /1기 2화/.test(document.querySelector('#pTitle').textContent) && !!document.querySelector('.blk pre'));
   await t.shot('m_phone_fit');
 
+  /* 처음 여는 폰은 「그림별」. PC 에서 고른 맞춤과 따로 기억하고, 글은 줄이지 않고 화면 안에서 꺾인다 */
+  out.fit = await p.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('aav:settings') || '{}');
+    return { first: AAState.DEFAULTS.fitPhone, phone: saved.fitPhone, pc: saved.fitMode };
+  });
+  const long = '【설명】　' + '아주 긴 설명글 '.repeat(20).trim();
+  out.talk = await p.evaluate(text => {
+    AAView.setFitMode('block');
+    AAView.paint(`${'／￣＼'.repeat(12)}\n${text}`);
+    const talk = document.querySelector('.talk p');
+    const art = document.querySelector('.blk.art');
+    const wrap = document.querySelector('#wrap').clientWidth;
+    return {
+      wraps: talk.clientHeight > 40,
+      inside: talk.offsetWidth <= wrap,
+      artFills: Math.round((art.firstChild.getBoundingClientRect().width / wrap) * 100)
+    };
+  }, long);
+  await t.shot('m_phone_talk');
+  await p.evaluate(() => AAView.setFitMode('all'));
+  await p.evaluate(() => AAReader.refresh());
+
   const cdp = await p.context().newCDPSession(p);
   await pinch(cdp, 200, 500, 2);
   out.pinched = await state();

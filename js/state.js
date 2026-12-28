@@ -8,7 +8,8 @@
     hangul: 'auto',
     size: 16,
     lh: 2,
-    fitMode: '',
+    fitMode: 'all',
+    fitPhone: 'block',
     paper: 'theme',
     theme: 'auto',
     sort: 'orig',
@@ -20,8 +21,7 @@
 
   const settings = Object.assign({}, DEFAULTS, LS.get('settings', {}));
   const narrow = window.matchMedia('(max-width:760px)');
-  /* 처음에는 폰이면 블록별 맞춤(그림마다 줄임), 넓은 화면이면 전체 폭 맞춤 */
-  if (!FIT_MODES.includes(settings.fitMode)) settings.fitMode = narrow.matches ? 'block' : 'all';
+  for (const key of ['fitMode', 'fitPhone']) if (!FIT_MODES.includes(settings[key])) settings[key] = DEFAULTS[key];
   if (!SORTS.includes(settings.sort)) settings.sort = 'orig';
 
   const state = {
@@ -38,6 +38,14 @@
 
   function saveSettings() {
     LS.set('settings', settings);
+  }
+
+  /* 폭 맞춤은 폰과 넓은 화면이 따로 기억한다. 12-29: PC 에서 고른 「전체 폭」이 백업을 타고 폰에도 걸리면 글이 너무 작아진다 */
+  const fitKey = () => (narrow.matches ? 'fitPhone' : 'fitMode');
+
+  function setFit(mode) {
+    settings[fitKey()] = mode;
+    saveSettings();
   }
 
   function find(id) {
@@ -119,6 +127,8 @@
     state,
     DEFAULTS,
     saveSettings,
+    fit: () => settings[fitKey()],
+    setFit,
     saveRecords,
     find,
     setRead,

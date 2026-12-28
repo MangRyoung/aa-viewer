@@ -242,6 +242,11 @@ h1{font-size:22px;font-weight:700;letter-spacing:-.015em;margin:0;text-wrap:bala
   text-rendering:optimizeSpeed;tab-size:8;font-synthesis:none;-webkit-font-smoothing:auto;
   text-spacing-trim:space-all;text-autospace:no-autospace;font-variant-east-asian:normal;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .aa a{color:var(--accent)}
+/* 그림별 맞춤의 글 조각: 글자는 줄이지 않고 화면 폭에서 꺾는다. 앞의 빈칸은 글이 들어갈 자리를 남기고 준다 */
+.blk.talk{content-visibility:visible}
+.aa.talk{white-space:normal;box-sizing:border-box}
+.talk p{margin:0;min-height:var(--aa-lh);padding-left:min(calc(var(--lead) * var(--indent)),max(0px,100% - var(--text)))}
+.talk p .aa{width:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
 .loading{color:var(--muted);font-size:13px;padding:8px 0}
 
 /* 화 끝의 이전 · 다음 카드 */
@@ -359,7 +364,7 @@ kbd{font-family:var(--display);border:1px solid var(--line);border-bottom-width:
   .seg button span{display:none}
   .seg button{padding:0 9px}
   #fitSeg button[aria-pressed="true"] span{display:inline}
-  .sheet{padding:12px 10px;border-radius:0;margin-inline:-12px;border-inline:0}
+  .sheet{padding:12px 6px;border-radius:0;margin-inline:-12px;border-inline:0}
   .endcard{grid-template-columns:1fr}
   .endcard .end-next{order:-1}
   .mnav{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:35;
