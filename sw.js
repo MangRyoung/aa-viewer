@@ -12,6 +12,7 @@ const SHELL = [
   'manifest.webmanifest',
   'fonts/Saitamaar-Regular.woff2',
   'js/app.js',
+  'js/csp.js',
   'js/drag.js',
   'js/home.js',
   'js/icons.js',

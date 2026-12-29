@@ -16,6 +16,7 @@
 ## 파일
 | 파일 | 하는 일 |
 |---|---|
+| `js/csp.js` | 숨겨 넣은 스크립트 막기 — 우리 사이트의 js 파일만 돈다(맨 먼저 읽는다) |
 | `js/util.js` `AAUtil` | 요소 찾기 · HTML 글자 피하기 · localStorage · 알림 줄 · 내려받기 · 두 번 눌러야 되는 단추 |
 | `js/icons.js` `AAIcon` | 선 아이콘 표 `PATHS`(`<i data-icon="이름">` 자리를 채운다) |
 | `js/menu.js` `AAMenu` | 뜨는 메뉴와 가운데 창 열고 닫기(폰에서는 아래에서 올라온다) |
@@ -45,6 +46,7 @@
 4. **죽은 코드를 남기지 않는다.** `npx eslint@9 js sw.js` 의 「never used」 · 「not defined」 가 새로 생기면 안 된다. 새 파일을 만들면 `eslint.config.js` 의 `OURS` 에 이름을 더하고, `sw.js` 의 `SHELL`(미리 받아 둘 파일)과 `index.html` 에도 넣는다.
 5. **결정 주석은 함수(또는 표) 위에** 한두 줄. 지우지 않는다.
 6. **기능 고치기와 정리를 한 커밋에 섞지 않는다.**
+7. **태그 속 처리기(`onclick=` · `onerror=` …)와 줄 안 `<script>` 를 쓰지 않는다**(12-29 망령 「제작물들 보안조치를 전체적으로 검토하자고」). `js/csp.js` 가 막아서 돌지 않는다 — `data-…` 를 달고 js 에서 addEventListener 로 듣는다. 바깥 주소의 js 를 새로 부르면 `js/csp.js` 의 `FROM` 에 더한다. CSP 를 `index.html` 에 `<meta>` 로 바로 적지 않는다(js 를 미리 못 받아 첫 화면이 몇 배 느려진다).
 
 ## push 전 점검 (차례대로)
 1. 바뀐 js 마다 `node --check`
