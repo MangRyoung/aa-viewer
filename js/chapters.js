@@ -32,7 +32,7 @@
   /* 파일 이름과 다르게 보여 줄 작품: 비열몬 1기는 2~4기보다 먼저 「비열몬」 으로 들어왔다 */
   const RENAMED = { 비열몬: '비열몬 1기' };
   const TITLE_NUMBER = /^\s*(?:그|제)?\s*(\d+)/;
-  const SOURCE_NUMBER = /(\d+)\s*[-~]\s*\d+\s*(?:화|편)?(?:\.[^.]+)?$/;
+  const SOURCE_RANGE = /(\d+)\s*[-~]\s*(\d+)\s*(?:화|편)?(?:\.[^.]+)?$/;
 
   const keyOf = (work, at) => `${work} ${at + 1}장`;
   const NAMES = new Map([
@@ -40,10 +40,39 @@
     ...Object.entries(WORKS).flatMap(([work, list]) => list.map((c, at) => [keyOf(work, at), c.name]))
   ]);
 
-  /* 몇 화인지: 제목에서 작품 이름을 뗀 뒤의 첫 수, 없으면 파일 이름의 화 범위 첫 수 */
-  function numberOf(work, title, source) {
-    const m = TITLE_NUMBER.exec((title || '').replace(work, '')) || SOURCE_NUMBER.exec(source || '');
+  /* 제목에서 작품 이름을 뗀 뒤의 첫 수. 없으면 0 */
+  function titleNumber(work, title) {
+    const m = TITLE_NUMBER.exec((title || '').replace(work, ''));
     return m ? Number(m[1]) : 0;
+  }
+
+  /* 파일 이름의 화 범위 [처음, 끝]. 없으면 null */
+  function rangeOf(source) {
+    const m = SOURCE_RANGE.exec(source || '');
+    return m ? [Number(m[1]), Number(m[2])] : null;
+  }
+
+  /* 몇 화인지: 제목의 수, 없으면 파일 이름의 화 범위 첫 수 */
+  function numberOf(work, title, source) {
+    return titleNumber(work, title) || (rangeOf(source) || [0])[0];
+  }
+
+  /* 나중에 받은 빠진 화를 제자리에. eps 는 파일 차례대로 늘어선 한 작품의 글.
+   * 12-30 비열몬 2기: 「033-040화」 파일에 빠졌던 36화가 「036-036화」 파일로 와서 40화 뒤에 붙었다 → 파일의 화 범위가 겹칠 때만 화 수로 다시 줄 세운다.
+   * 수가 없는 글(에필로그)은 같은 파일의 앞 화를 따라간다 */
+  function inOrder(work, eps) {
+    const ranges = new Map(eps.map(p => [p.source, rangeOf(p.source)]));
+    const spans = [...ranges.values()].filter(Boolean).sort((a, b) => a[0] - b[0]);
+    if (!spans.some((span, i) => i && span[0] <= spans[i - 1][1])) return eps;
+    const last = new Map();
+    const numbered = eps.map(p => {
+      const [from, to] = ranges.get(p.source) || [Infinity, Infinity];
+      const n = titleNumber(work, p.title);
+      const at = n >= from && n <= to ? n : last.get(p.source) || from;
+      last.set(p.source, at);
+      return { p, at };
+    });
+    return numbered.sort((a, b) => (a.at === b.at ? 0 : a.at - b.at)).map(x => x.p);
   }
 
   /* 작품 열쇠 → 그 화가 든 장의 열쇠. 장 표가 없는 작품은 그대로 */
@@ -63,7 +92,7 @@
     });
   }
 
-  const AAChapters = { split, expand, nameOf: key => NAMES.get(key) };
+  const AAChapters = { split, expand, inOrder, nameOf: key => NAMES.get(key) };
   if (typeof module !== 'undefined') module.exports = AAChapters;
   if (typeof window !== 'undefined') window.AAChapters = AAChapters;
 })();

@@ -184,7 +184,10 @@
       if (!bySeries.has(key)) bySeries.set(key, []);
       bySeries.get(key).push(p);
     }
-    for (const eps of bySeries.values()) eps.sort((a, b) => coll.compare(a.order || '', b.order || ''));
+    for (const [key, eps] of bySeries) {
+      eps.sort((a, b) => coll.compare(a.order || '', b.order || ''));
+      bySeries.set(key, AAChapters.inOrder(workName(eps[0].source || ''), eps));
+    }
     const pick = keys => keys.filter(k => bySeries.has(k)).map(k => ({ key: k, eps: bySeries.get(k) }));
     tree = {
       folders: layout.folders.map(folder => ({ folder, series: pick(folder.series) })),

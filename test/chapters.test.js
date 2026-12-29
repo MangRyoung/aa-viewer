@@ -43,4 +43,13 @@ if (process.argv[2]) {
   });
   console.log(count);
 }
+/* 나중에 받은 빠진 화는 제자리에, 수가 없는 에필로그는 마지막 화 뒤에. 범위가 안 겹치면 파일 차례 그대로 */
+const eps = (source, ...titles) => titles.map(title => ({ source, title }));
+const names = list => C.inOrder('비열몬 2기', list).map(p => p.title.replace('비열몬 2기 ', ''));
+const main = eps('비열몬 2기_033-040화.txt', '비열몬 2기 35화', '비열몬 2기 37화', '비열몬 2기 39~40화');
+const end = eps('비열몬 2기_101-105화.txt', '비열몬 2기 101화 (1)', '비열몬 2기 101화 (2)', '비열몬 2기 105화');
+const late = [...eps('비열몬 2기_036-036화.txt', '비열몬 2기 36화'), ...end, ...eps('비열몬 2기_105-105화.txt', '비열몬 2기 에필로그')];
+assert.deepStrictEqual(names([...main, ...late]), ['35화', '36화', '37화', '39~40화', '101화 (1)', '101화 (2)', '105화', '에필로그']);
+const plain = [...eps('가_001-002편.txt', '외전 2', '외전 1'), ...eps('가_003-004편.txt', '1화', '2화')];
+assert.strictEqual(C.inOrder('가', plain), plain);
 console.log('chapters.test ok');
