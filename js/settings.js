@@ -129,8 +129,28 @@
     afterSync();
   }
 
+  /* 12-29 망령 「디코 인증으로 바꿔서 관리하지?」: 웹툴 계정의 디스코드 로그인(웹툴 저장소의 OM_DC)이 켜져 있으면 단추를 둔다.
+     읽던 화면을 두고 새 탭으로 다녀오고, 들어오면 그 계정을 빌려 잇는다. 인터넷이 없으면 OM_DC 도 없다 */
+  async function addDiscord() {
+    if (!window.OM_DC) return;
+    const conf = await OM_DC.conf();
+    if (!conf.client) return;
+    let asked = false;
+    const go = () => {
+      asked = true;
+      OM_DC.start({ tab: true });
+    };
+    $('#syncDc').append(OM_DC.button('디스코드로 로그인', go));
+    OM_DC.onChange(a => {
+      if (asked && a && !AASync.who()) AASync.borrow().then(afterSync);
+      else fillSync();
+    });
+    if (!conf.login_pw) document.querySelectorAll('#syncOff .set, #syncGo').forEach(el => (el.hidden = true));
+  }
+
   function bindSync() {
     AASync.watchStatus(fillSync);
+    addDiscord();
     $('#syncOff').onsubmit = onLogin;
     $('#syncBorrow').onclick = () => AASync.borrow().then(afterSync);
     $('#syncNow').onclick = () => AASync.run();

@@ -20,8 +20,12 @@ const HEAD = '='.repeat(40);
 
 function serve() {
   const server = http.createServer((req, res) => {
-    const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
+    const url = decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html');
+    /* 같은 사이트의 웹툴 것(/oremas/js/dcauth.js)은 옆 폴더에서. 없으면 빈 파일로 답한다 */
+    const side = url.startsWith('/oremas/');
+    const file = path.join(ROOT, side ? '..' : '', url);
     fs.readFile(file, (err, data) => {
+      if (err && side) return res.writeHead(200, { 'content-type': TYPES['.js'] }).end('');
       res.writeHead(err ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
       res.end(err ? '' : data);
     });
@@ -97,6 +101,14 @@ async function start(mobile) {
   });
   /* 시험 기계에서는 Pretendard 를 주는 곳에 못 닿는다. 빈 css 로 답해서 그 오류가 결과에 섞이지 않게 한다 */
   await page.route('**/cdn.jsdelivr.net/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+  /* 디스코드 로그인(웹툴 dcauth.js)은 꺼진 것으로 답한다 */
+  await page.route('**/rpc/om_dc_conf', route =>
+    route.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization' },
+      body: '{}'
+    })
+  );
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForSelector('#home .card, .blk pre');
   /* 시험 기계에는 한글 글꼴이 없고 Pretendard 를 주는 곳에도 못 닿아서, 화면 글꼴만 구글 글꼴로 대신한다 */
